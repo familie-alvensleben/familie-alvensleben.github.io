@@ -184,41 +184,51 @@ const kette=(A,B,b)=>{const auf=b.wa.map(i=>P[i]),ab=b.wb.map(i=>P[i]).reverse()
 const verg=()=>{let[A,B]=paar.map(i=>P[i]);if(A===B)return'<p class="hinweis">Bitte zwei verschiedene Personen wählen.</p>';if(B.id===ICH)[A,B]=[B,A];const r=satz(A,B);
  return`<div class="ergebnis"><b>${r.text}</b></div>${r.b?(A.id===ICH?kette(A,B,r.b):kette(A,B,r.b).replace('hängt ihr','hängen sie'))+`<button type="button" class="knopf hell" id="weg">${I('baum')}Im Stammbaum zeigen</button>`:''}`};
 // Stammbaum
-const W=168,HH=78,G=28,V=84,D=W+44;let modus='familie',offen=null,z=0,marke=[],feldpos=null,bild=null;
+const W=168,HH=78,G=28,V=84;let modus='familie',offen=null,z=0,marke=[],feldpos=null,bild=null;
 const tief=(p,f,max,gen)=>{const s=new Set([p.id]);let r=[p],zahl=1;for(let g=1;g<gen&&r.length;g++){const n=[];for(const x of r)for(const y of f(x))if(!s.has(y.id)&&zahl<max){zahl++;s.add(y.id);n.push(y)}r=n}return s};
 const eltern=p=>[P[p.v],P[p.m]].filter(Boolean);
 const oeffne=(p,m)=>({up:m==='nachfahren'?new Set:m==='vorfahren'?tief(p,eltern,40,4):new Set([p.id]),down:m==='vorfahren'?new Set:m==='nachfahren'?tief(p,kinder,45,4):new Set([p.id]),sib:new Set});
 const kurz=t=>t.length>20?t.slice(0,19).replace(/&[^;]*$/,'')+'…':t;
 const spanne=L=>{const m={};for(const n of L.n){const a=m[n.g]??=[1e9,-1e9];a[0]=Math.min(a[0],n.x-W/2);a[1]=Math.max(a[1],n.x+W/2)}return m};
 const schieb=(L,x)=>L.n.forEach(n=>n.x+=x);
-const dazu=(L,M,dir)=>{const a=spanne(L),b=spanne(M);let x=0;for(const g in b)if(a[g])x=dir>0?Math.max(x,a[g][1]+G-b[g][0]):Math.min(x,a[g][0]-G-b[g][1]);schieb(M,x);L.n.push(...M.n);L.e.push(...M.e)};
-/* Vorbild ist der „Baum“ in Anceslio: Der Mann steht links, seine Ehen folgen rechts der Reihe nach. Die erste hängt an der Linie
-   dazwischen, spätere an einer Linie oben herum. Hat eine Frau mehrere Ehen, steht der erste Mann links, die weiteren rechts.
-   Anfangs sieht man nur Eltern, Person, Ehen und Kinder; Ehepartner und Kinder der anderen erscheinen erst mit dem Plus.
-   Ist nur ein Elternteil bekannt, hängt das Kind unter diesem allein. */
-const ehezeile=(x,p)=>{const l=partner(p).filter(y=>paarArt(p,y)<2),i=l.indexOf(x),k=paarArt(p,x);return l.length>1&&i>=0?i+1+'. Ehe':k===1?'frühere Ehe':k>1&&k<4&&partner(p).length>1?'Partnerschaft':''};
-const nachf=(p,g)=>{if(g>60)return{n:[{p,x:0,g}],e:[],get r(){return this.n[0]}};const a={p,x:0,g},L={n:[a],e:[],r:a},k=kinder(p),auf=offen.down.has(p.id),ps=auf?partner(p):[];
- if(!auf&&(k.length||partner(p).length))a.ab=1;
- const li=ps[0]&&(p.s==='w'||!p.s&&ps[0].s==='m'),b=ps.map((x,i)=>({p:x,x:(li?i||-1:i+1)*D,g,eh:ehezeile(x,p)})),ob=b.filter(n=>Math.abs(n.x)>D);L.n.push(...b);ob.forEach(n=>n.ob=1);if(ob.length)L.e.push({br:ob,o:[a],k:[]});
- const gr=[...b.filter(n=>n.x<0),null,...b.filter(n=>n.x>0)].map(n=>({n,o:n?(n.x<0?[n,a]:[a,n]):[a],q:n?.ob?n:null,k:auf?k.filter(c=>n?c.v===n.p.id||c.m===n.p.id:!b.some(o=>c.v===o.p.id||c.m===o.p.id)):[]}));
- let K=null;const mk=gr.filter(x=>x.k.length);for(const x of mk)x.r=x.k.map(c=>{const M=nachf(c,g+1);K?dazu(K,M,1):K=M;return M.r});
- if(K){const m=mk.map(x=>x.q?x.q.x:x.n?x.n.x/2:0),w=mk.flatMap(x=>x.r);schieb(K,(m[0]+m.at(-1))/2-(w[0].x+w.at(-1).x)/2);L.n.push(...K.n);L.e.push(...K.e)}
- L.e.push(...gr.filter(x=>x.r||x.n&&!x.q).map(x=>({o:x.o,q:x.q,k:x.r||[]})));return L};
-const vorf=(p,L,dir)=>{const a=L.r,s=geschw(p),e=eltern(p),[F,M]=e,pf=F?partner(F):[];let reihe=[a],hg=[];
- /* Halbgeschwister: die der früheren Ehen des Vaters links, alle anderen rechts */
- const uebrig=x=>{const v=!!p.v&&x.v===p.v;return{v,c:P[v?p.v:p.m],y:P[v?x.m:x.v]}},rang2=x=>{const u=uebrig(x);return u.v?pf.indexOf(u.y):1e3+partner(u.c).indexOf(u.y)},vorM=x=>uebrig(x).v&&pf.indexOf(uebrig(x).y)<pf.indexOf(M);
- const links=x=>dir?dir<0:halb(x,p)?vorM(x):x.n<p.n,aussen=l=>[...l.filter(links).reverse(),...l.filter(x=>!links(x))];
- if(s.length&&offen.up.has(p.id)){if(offen.sib.has(p.id)){aussen(s.filter(x=>!halb(x,p))).forEach(x=>{const M=nachf(x,a.g);dazu(L,M,links(x)?-1:1);reihe.push(M.r)});
-  for(const x of aussen(s.filter(x=>halb(x,p)).sort((x,y)=>rang2(x)-rang2(y)||x.n-y.n))){const{c,y}=uebrig(x),t=hg.find(h=>h.c===c&&h.y===y)||(hg.push({c,y,vor:vorM(x),r:rang2(x),k:[]}),hg.at(-1)),M=nachf(x,a.g);dazu(L,M,links(x)?-1:1);t.k.push(M.r)}}
-  else a.seite=1}
- if(e.length&&!offen.up.has(p.id))a.auf=1;
- if(e.length&&offen.up.has(p.id)){const g=a.g-1,c=(Math.min(...reihe.map(n=>n.x))+Math.max(...reihe.map(n=>n.x)))/2,setz=(x,wo,ri)=>{const n={p:x,x:0,g},T=vorf(x,{n:[n],e:[],r:n},ri);schieb(T,wo-n.x);dazu(L,T,ri);return n};
- hg.sort((x,y)=>x.r-y.r);const frau=dir?[]:hg.filter(h=>h.y),vor=frau.filter(h=>h.vor),nach=frau.filter(h=>!h.vor),im=vor.length;
- const f=setz(F,e.length<2?c:c-(im?(im+1)*D:D/2),-1),ob=new Map,oben=(v,n)=>{n.ob=1;ob.has(v)?ob.get(v).push(n):ob.set(v,[n])};
- vor.forEach((h,i)=>{const n={p:h.y,x:f.x+(i+1)*D,g,eh:ehezeile(h.y,F)};L.n.push(n);if(i)oben(f,n);L.e.push({o:[f,n],q:i?n:null,k:h.k})});
- const m=e.length>1?setz(M,f.x+(im+1)*D,1):null;if(m&&im){m.eh=ehezeile(M,F);oben(f,m)}L.e.push({o:m?[f,m]:[f],q:im?m:null,k:reihe});
- nach.sort((x,y)=>(x.c===M?0:1)-(y.c===M?0:1)).forEach(h=>{const v=h.c===F?f:m,n={p:h.y,x:m.x+D,g,eh:ehezeile(h.y,h.c)};dazu(L,{n:[n],e:[]},1);const neben=v===m&&n.x-m.x<D+2;if(h.c===F&&!m.eh)m.eh=ehezeile(M,F);if(!neben)oben(v,n);L.e.push({o:[v,n],q:neben?null:n,k:h.k})});
- hg.filter(h=>!frau.includes(h)).forEach(h=>L.e.push({o:[h.c===F?f:m],k:h.k}));for(const[v,l]of ob)L.e.push({br:l,o:[v],k:[]})}
+const dazu=(L,M,dir,x=0)=>{const a=spanne(L),b=spanne(M);for(const g in b)if(a[g])x=dir>0?Math.max(x,a[g][1]+G-b[g][0]):Math.min(x,a[g][0]-G-b[g][1]);schieb(M,x);L.n.push(...M.n);L.e.push(...M.e)};
+/* Der Mann steht links, seine Ehen folgen rechts auf einer geraden Linie mit den Schildchen „1. Ehe“, „2. Ehe“. Die Kinder der ersten Ehe
+   hängen gerade unter der Linie, die der späteren gerade unter dem Partner; dafür rücken die Ehen auseinander. Bei einer Frau mit mehreren
+   Ehen steht der erste Mann links, die weiteren rechts. Anfangs sieht man nur Eltern, Person, Ehen und Kinder, alles andere öffnet das Plus.
+   Verbindungen: {o:[links,rechts],k} erste Ehe, {v,q,k} spätere Ehe (v steht davor, q ist der Partner), {o:[eins],k} nur ein Elternteil bekannt. */
+const ehezeile=(x,p)=>{const a=partner(p),l=a.filter(y=>paarArt(p,y)<2),i=l.indexOf(x),k=paarArt(p,x);return l.length>1&&i>=0?i+1+'. Ehe':k===1?'frühere Ehe':a.length<2?'':!k?'Ehe':k<4?'Partnerschaft':'Kinder mit'};
+const schild=t=>t.length<8?64:t.length*8+16,weit=t=>W+(t?schild(t)+14:44);
+const gruppe=(k,g,still)=>{let K=null;const r=k.map(c=>{const M=nachf(c,g,still);K?dazu(K,M,1):K=M;return M.r});return{n:K?K.n:[],e:K?K.e:[],r,c:r.length?(r[0].x+r.at(-1).x)/2:0}};
+/* Spätere Ehe mit ihren Kindern neben v stellen */
+const ehe=(L,v,x,p,T,ri)=>{const t=ehezeile(x,p),n={p:x,x:T.c,g:v.g};dazu(L,{n:[n,...T.n],e:T.e},ri,v.x+ri*weit(t)-n.x);L.e.push({v,q:n,t,k:T.r});return n};
+const nachf=(p,g,still)=>{if(g>60)return{n:[{p,x:0,g}],e:[],get r(){return this.n[0]}};const a={p,x:0,g},L={n:[a],e:[],r:a},k=kinder(p),auf=!still&&offen.down.has(p.id),ps=auf?partner(p):[];
+ if(!auf&&!still&&(k.length||partner(p).length))a.ab=1;if(!auf)return L;
+ const li=ps[0]&&(p.s==='w'||!p.s&&ps[0].s==='m'),von=x=>k.filter(c=>c.v===x.id||c.m===x.id);let v=a;
+ ps.forEach((x,i)=>{const T=gruppe(von(x),g+1);if(i)v=ehe(L,v,x,p,T,1);
+  else{const t=ehezeile(x,p),d=(li?-1:1)*weit(t),n={p:x,x:d,g};schieb(T,d/2-T.c);L.n.push(n,...T.n);L.e.push(...T.e,{o:li?[n,a]:[a,n],t,k:T.r});if(!li)v=n}});
+ const T=gruppe(k.filter(c=>!ps.some(x=>c.v===x.id||c.m===x.id)),g+1);if(T.r.length){schieb(T,-T.c);dazu(L,T,-1);L.e.push({o:[a],k:T.r})}
+ return L};
+/* dir: auf welcher Seite die Geschwister stehen (0 beide). Auf der Innenseite liegt der Ehepartner, dort darf niemand dazwischenkommen:
+   weitere Ehen der Eltern stehen deshalb immer außen, und Geschwister der inneren Seite (still) lassen sich hier nicht weiter aufklappen. */
+const vorf=(p,L,dir,still)=>{const a=L.r,s=geschw(p),e=eltern(p),[F,M]=e,reihe=[a],hg=[];
+ if(e.length&&!offen.up.has(p.id))a.auf=1;if(!e.length||!offen.up.has(p.id))return L;
+ if(s.length&&!offen.sib.has(p.id))a.seite=1;
+ else if(s.length){const l=x=>dir?dir<0:x.n<p.n,voll=s.filter(x=>!halb(x,p));for(const x of[...voll.filter(l).reverse(),...voll.filter(x=>!l(x))]){const N=nachf(x,a.g,still);dazu(L,N,l(x)?-1:1);reihe.push(N.r)}
+  for(const x of s.filter(x=>halb(x,p))){const v=!!p.v&&x.v===p.v,c=P[v?p.v:p.m],y=P[v?x.m:x.v];let h=hg.find(h=>h.c===c&&h.y===y);h||hg.push(h={c,y,r:y?partner(c).indexOf(y):99,k:[]});h.k.push(x)}hg.sort((x,y)=>x.r-y.r);if(dir&&hg.some(h=>h.y&&h.c===M))hg.forEach(h=>{if(h.c===F)h.y=null})}
+ const g=a.g-1,c=(Math.min(...reihe.map(n=>n.x))+Math.max(...reihe.map(n=>n.x)))/2,T=h=>gruppe(h.k,a.g,still),
+  vomV=hg.filter(h=>h.y&&h.c===F&&F!==undefined&&e.length>1),vomM=hg.filter(h=>h.y&&h.c===M),einz=e.length<2?hg.filter(h=>h.y):[],
+  mr=M?partner(F).indexOf(M):0,vor=dir?[]:vomV.filter(h=>h.r<mr),nach=vomV.filter(h=>!vor.includes(h)),aussen=dir<0||!dir&&vomM.length,links=aussen?nach:[],rechts=[...vomM,...einz,...(aussen?[]:nach)],
+  t1=M&&vomV.length?ehezeile(M,F):'',t2=M&&vomM.length?ehezeile(F,M):'',tm=t1&&t2&&t1!==t2?'':t1||t2,
+  /* Elternteil mit seinen Vorfahren setzen; sind dessen Geschwister offen, stehen die weiteren Ehen zwischen ihm und ihnen */
+  setz=(x,wo,ri,l)=>{const n={p:x,x:0,g},Q={n:[n],e:[],r:n},reih=Z=>{let v=n;for(const h of l)v=ehe(Z,v,h.y,h.c,T(h),ri)},zu=offen.sib.has(x.id)&&offen.up.has(x.id);if(zu)reih(Q);const N=vorf(x,Q,ri,still||!!dir&&ri!==dir);dazu(L,N,ri,wo-n.x);if(!zu)reih(L);return n};
+ let f,m;
+ if(!M){f=setz(F,c,dir||1,einz);L.e.push({o:[f],k:reihe})}
+ else if(dir<0&&vomM.length){m=setz(M,c-weit(tm)/2,-1,vomM);f=setz(F,m.x+weit(tm),1,[]);L.e.push({o:[m,f],t:tm,k:reihe})}
+ else if(!vor.length){f=setz(F,c-weit(tm)/2,-1,links);m=setz(M,f.x+weit(tm),1,rechts);L.e.push({o:[f,m],t:tm,k:reihe})}
+ else{m=setz(M,c,1,rechts);let r=m,tr=ehezeile(M,F),er={q:m,t:tr,k:reihe};L.e.push(er);
+  vor.reverse().forEach((h,i)=>{const t=ehezeile(h.y,F),letzte=i===vor.length-1,K=T(h),n={p:h.y,x:K.c+(letzte?weit(t)/2:0),g};dazu(L,{n:[n,...K.n],e:K.e},-1,r.x-weit(tr)-n.x);er.v=n;r=n;tr=t;
+   if(letzte){f=setz(F,n.x-weit(t),-1,links);L.e.push({o:[f,n],t,k:K.r})}else L.e.push(er={q:n,t,k:K.r})})}
+ for(const h of hg.filter(h=>!h.y)){const n=h.c===F?f:m,K=T(h);schieb(K,n.x-K.c);dazu(L,K,dir||(n===m||!M?1:-1));L.e.push({o:[n],k:K.r})}
  return L};
 /* Höhen der waagerechten Linien: überlappen sich welche derselben Reihe, gewinnt die Reihenfolge mit den wenigsten Kreuzungen. */
 const hoehen=le=>{const R={};for(const e of le)(R[e.g]??=[]).push(e);
@@ -229,17 +239,20 @@ const hoehen=le=>{const R={};for(const e of le)(R[e.g]??=[]).push(e);
   for(const e of r){if(e.lo>hi+12){fertig();c=[];hi=-1e9}c.push(e);hi=Math.max(hi,e.hi)}fertig()}};
 const baumsvg=(p,druck)=>{offen??=oeffne(p,modus);const L=vorf(p,nachf(p,0),0),F=druck?{bg:'#fff',ink:'#1d1618',soft:'#5a4d50',line:'#9d8a8f',link:'#6d1a30'}:{bg:'var(--bg)',ink:'var(--ink)',soft:'var(--soft)',line:'var(--line)',link:'var(--link)'};
  const xs=L.n.map(n=>n.x),gs=L.n.map(n=>n.g),x0=Math.min(...xs)-W/2-28,g0=Math.min(...gs),w=Math.max(...xs)+W/2+28-x0,y=n=>(n.g-g0)*(HH+V)+42,h=(Math.max(...gs)-g0)*(HH+V)+HH+84;
- const le=L.e.filter(e=>!e.br).map(({o,q,k})=>{const[a,b]=o,ya=y(a),xs=k.map(n=>n.x),l=a.x+W/2,r=b?b.x-W/2:0;let x=a.x,von=ya+HH,s='';
-  if(q)x=q.x;else if(b){s=`M${l} ${ya+HH/2}H${r}`;x=r-l<60||!k.length?(l+r)/2:Math.max(l+14,Math.min(r-14,(Math.min(...xs)+Math.max(...xs))/2));von=ya+HH/2}
-  return{s,x,von,ya,k,xs,g:a.g,lo:Math.min(x,...xs),hi:Math.max(x,...xs),h:0}});
+ const le=L.e.map(({o,v,q,t,k})=>{const[a,b]=o||(v.x<q.x?[v,q]:[q,v]),ya=y(a),xs=k.map(n=>n.x),l=a.x+W/2,r=b?b.x-W/2:0,mi=(l+r)/2,rand=t?schild(t)/2+4:14;let x=q?q.x:a.x,von=ya+HH;
+  if(b&&!q){x=k.length&&r-l>2*rand?Math.max(l+rand,Math.min(r-rand,(Math.min(...xs)+Math.max(...xs))/2)):mi;von=ya+HH/2}
+  return{s:b?`M${l} ${ya+HH/2}H${r}`:'',t,tx:q?mi:x,x,von,ya,k,xs,g:a.g,lo:Math.min(x,...xs),hi:Math.max(x,...xs),h:0}});
  hoehen(le.filter(e=>e.k.length));
- const li=le.map(e=>{if(!e.k.length)return e.s;const u=e.ya+HH+(e.z>1?16+e.h*30/(e.z-1):32);return e.s+`M${e.x} ${e.von}V${u}M${e.lo} ${u}H${e.hi}`+e.k.map(n=>`M${n.x} ${u}V${y(n)}`).join('')}).join('')
-  +L.e.filter(e=>e.br).map(({br,o:[a]})=>{const t=y(a),u=t-24;return`M${a.x+58} ${t}V${u}H${Math.max(...br.map(n=>n.x))-66}`+br.map(n=>`M${n.x-66} ${u}V${t}`).join('')}).join('');
+ /* Kinderlinie mit runden Ecken; ein einzelnes Kind hängt gerade darunter */
+ const li=le.map(e=>{if(!e.k.length)return e.s;const u=e.ya+HH+(e.z>1?16+e.h*30/(e.z-1):34),un=y(e.k[0]),{x,von,lo,hi}=e;if(hi-lo<1)return e.s+`M${x} ${von}V${un}`;
+  const r=Math.min(14,(hi-lo)/2),ecke=(z,d)=>{const kind=e.xs.some(c=>Math.abs(c-z)<1),oben=Math.abs(x-z)<1;return kind&&oben?`M${z} ${von}V${un}M${z} ${u}H${z+d*r}`:kind?`M${z} ${un}V${u+r}Q${z} ${u} ${z+d*r} ${u}`:`M${z} ${von}V${u-r}Q${z} ${u} ${z+d*r} ${u}`},innen=z=>z>lo+1&&z<hi-1;
+  return e.s+ecke(lo,1)+`H${hi-r}`+ecke(hi,-1)+(innen(x)?`M${x} ${von}V${u}`:'')+e.xs.filter(innen).map(z=>`M${z} ${u}V${un}`).join('')}).join('');
+ const eh=le.filter(e=>e.t).map(e=>{const b=schild(e.t),yy=e.ya+HH/2;return`<rect data-ehe x="${e.tx-b/2}" y="${yy-14}" width="${b}" height="28" rx="14" fill="${F.bg}" stroke="${F.line}" stroke-width="2"/><text x="${e.tx}" y="${yy+5}" text-anchor="middle" font-size="16" fill="${F.link}">${e.t}</text>`}).join('');
  const plus=(n,x,yy,art,t)=>druck?'':`<g role="button" tabindex="0" data-auf="${art}" data-id="${n.p.id}" aria-label="${t} von ${n.p.vn} zeigen"><circle cx="${x}" cy="${yy}" r="28" fill="transparent"/><circle cx="${x}" cy="${yy}" r="17" fill="#fff" stroke="#6d1a30" stroke-width="3"/><path d="M${x-8} ${yy}h16M${x} ${yy-8}v16" stroke="#6d1a30" stroke-width="3.500"/></g>`;
- const box=L.n.map(n=>{const m=n.p===p,c=m?'#fff':F.ink,yy=y(n);return`<g ${druck?'':`role="button" tabindex="0" data-p="${n.p.id}"`}><rect x="${n.x-W/2}" y="${yy}" width="${W}" height="${HH}" rx="11" fill="${m?'#6d1a30':F.bg}" stroke="${m?'#6d1a30':marke.includes(n.p.id)?F.link:F.line}" stroke-width="${marke.includes(n.p.id)?6:2}"/><text x="${n.x}" y="${yy+26}" text-anchor="middle" font-size="19" fill="${c}"><tspan font-weight="700">${kurz(n.p.vn+(n.p.kose?" "+n.p.kose:"")+(n.p.zaehl?" "+n.p.zaehl:""))}</tspan><tspan x="${n.x}" dy="20" font-size="17">${kurz(n.p.nach)}</tspan><tspan x="${n.x}" dy="20" font-size="15" fill="${m?'#fff':F.soft}">${jahre(n.p)}</tspan></text>${n.eh?`<text x="${n.x-W/2+(n.ob?25:8)}" y="${yy-6}" font-size="16" fill="${F.soft}">${n.eh}</text>`:''}</g>`}).join('');
+ const box=L.n.map(n=>{const m=n.p===p,c=m?'#fff':F.ink,yy=y(n);return`<g ${druck?'':`role="button" tabindex="0" data-p="${n.p.id}"`}><rect x="${n.x-W/2}" y="${yy}" width="${W}" height="${HH}" rx="11" fill="${m?'#6d1a30':F.bg}" stroke="${m?'#6d1a30':marke.includes(n.p.id)?F.link:F.line}" stroke-width="${marke.includes(n.p.id)?6:2}"/><text x="${n.x}" y="${yy+26}" text-anchor="middle" font-size="19" fill="${c}"><tspan font-weight="700">${kurz(n.p.vn+(n.p.kose?" "+n.p.kose:"")+(n.p.zaehl?" "+n.p.zaehl:""))}</tspan><tspan x="${n.x}" dy="20" font-size="17">${kurz(n.p.nach)}</tspan><tspan x="${n.x}" dy="20" font-size="15" fill="${m?'#fff':F.soft}">${jahre(n.p)}</tspan></text></g>`}).join('');
  const mehr=L.n.map(n=>(n.auf?plus(n,n.x,y(n)-15,'up','Eltern'):'')+(n.ab?plus(n,n.x,y(n)+HH+15,'down','Partner und Kinder'):'')+(n.seite?plus(n,n.x,y(n)-15,'sib','Geschwister'):'')).join('');
  bild={w,h,x0,ort:i=>{const n=L.n.find(n=>n.p.id===i);return n&&[n.x-x0,y(n)+HH/2]}};
- return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} 0 ${w} ${h}" width="${w}" height="${h}" font-family="Atkinson Hyperlegible,Verdana,sans-serif">${druck?`<rect x="${x0}" width="${w}" height="${h}" fill="#fff"/>`:''}<path d="${li}" fill="none" stroke="${F.line}" stroke-width="3"/>${box}${mehr}</svg>`};
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} 0 ${w} ${h}" width="${w}" height="${h}" font-family="Atkinson Hyperlegible,Verdana,sans-serif">${druck?`<rect x="${x0}" width="${w}" height="${h}" fill="#fff"/>`:''}<path d="${li}" fill="none" stroke="${F.line}" stroke-width="3"/>${eh}${box}${mehr}</svg>`};
 const bp=()=>P[+(location.hash.split('-')[1])]||P[ICH];
 const groesse=()=>{const v=$('feld').firstElementChild;v.style.width=bild.w*z+'px';v.style.height=bild.h*z+'px'};
 const mitte=i=>{const f=$('feld'),o=bild.ort(i);if(o){f.scrollLeft=o[0]*z-f.clientWidth/2;f.scrollTop=o[1]*z-f.clientHeight/2}};
@@ -273,6 +286,7 @@ const fuer=p=>`<p class="du">${p.id===ICH?'Für dich selbst':'Für '+name(p)}</p
 const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste Version zuerst. */
 const VERSIONEN=[
+[17,'17.12.2026','Mehrere Ehen stehen im Stammbaum jetzt auf einer geraden Linie, und die Kinder hängen gerade unter ihren Eltern.'],
 [16,'17.12.2026','Der Stammbaum zeigt zuerst nur Eltern, Ehen und Kinder, alles Weitere öffnet das Plus. Der Mann steht links, seine Ehen folgen rechts der Reihe nach.'],
 [15,'17.12.2026','Der Stammbaum ist bei mehreren Ehen übersichtlicher: Paare stehen direkt nebeneinander, und die Kinder hängen klar unter ihren Eltern.'],
 [14,'17.12.2026','Stammbaum und Familie zeigen jetzt auch frühere Ehen, und jedes Kind steht bei seinen Eltern. Genaue Angaben gibt es nur noch bei Mitgliedern und bei Verstorbenen, deren Sterbedatum bekannt ist.'],
