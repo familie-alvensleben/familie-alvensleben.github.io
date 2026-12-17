@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 html{font-size:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
-h1{font-size:1.75rem;line-height:1.12;margin:0 0 .6rem;overflow-wrap:break-word}h1:focus{outline:0}h2{font-size:1.15rem;margin:1.7rem 0 .5rem}p{margin:.4rem 0 1rem}
+h1{font-size:1.75rem;line-height:1.12;margin:0 0 .6rem;overflow-wrap:break-word}h1:focus{outline:0}h2{font-size:1.15rem;margin:1.7rem 0 .5rem}h3{font-size:1rem;margin:1.2rem 0 .4rem;color:var(--link)}h2+h3{margin-top:.4rem}p{margin:.4rem 0 1rem}
 button,input{font:inherit;color:inherit}
 button,a{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:4px solid #2f7fd6;outline-offset:2px}
@@ -81,14 +81,20 @@ let P={},alle=[],ICH=0,mitglieder=[],ORT={},vorstand=false,meldTest=true,code=''
 const STAEMME=['Polvitz','Rogätz','Rodehlen','Neugattersleben','Calbe','Gohlis/Kumkauas','Schollene','Eichenbarleben','Rodameuschel','Schochwitz','Ostrometzko','Erxleben II','Glauchau','Wittenmoor','Falkenberg','Sülldorf','Redekin'];
 const rang=s=>{const n=STAEMME.indexOf(s);return n<0?(s==='Ohne Stamm'?99:98):n};
 const merc=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360));
-const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geborene','geb','gest','weitere','gort','beruf','titel','stamm','str','plz','ort','land','tel','mobil','mail','web','status'];
+const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geborene','geb','gest','weitere','gort','beruf','titel','stamm','str','plz','ort','land','tel','mobil','mail','web','status','ohne'];
 const felder=z=>{const p={};F.forEach((k,i)=>{const x=z[i]??'';p[k]=typeof x==='string'?esc(x):x});p.adr=[p.str,[p.plz,p.ort].filter(Boolean).join(' '),/^deutschland$/i.test(p.land)?'':p.land].filter(Boolean).join(', ');return p};
+// Paare: je Person alle Partner, älteste zuerst. Art 0 Ehe, 1 frühere Ehe, 2 Partnerschaft, 3 frühere Partnerschaft, 4 nur gemeinsame Kinder
+let PAARE={},PAARX=null;
+const paareAus=l=>{const r={};for(const[a,b,k]of l){if(!P[a]||!P[b]||r[a]?.some(x=>x[0]===b))continue;(r[a]??=[]).push([b,k]);(r[b]??=[]).push([a,k])}return r};
+const paarArt=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)||(PAARX?.[a.id]||[]).find(x=>x[0]===b.id)||[])[1];
+const partner=(p,m=PAARE)=>{const l=(m[p.id]||[]).map(x=>P[x[0]]),i=l.findIndex(x=>x.id===p.pa);if(i>=0)l.push(...l.splice(i,1));return l};   // der heutige zuletzt
 const fuellen=D=>{
  P={};KIND={};alle=D.personen.map((z,n)=>{const p=felder(z);p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
   const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.voll=[p.vn,p.kose,p.zaehl&&(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'),bei&&p.genannt,p.prae,p.nn].filter(Boolean).join(' ');p.nach=[p.prae,p.nn].filter(Boolean).join(' ');
   if(p.mit&&!p.stamm)p.stamm='Ohne Stamm';p.ortname=p.ort;
   p.heu=[p.voll,p.weitere,p.genannt,p.geborene,p.geb,p.ort,p.stamm].join(' ').toLowerCase();return P[p.id]=p});
  for(const p of alle)for(const e of new Set([p.v,p.m]))if(P[e])(KIND[e]??=[]).push(p);
+ PAARE=paareAus(D.paare||alle.flatMap(p=>[p.pa&&[p.id,p.pa,0],p.v&&p.m&&[p.v,p.m,4]].filter(Boolean)));
  ICH=D.ich;vorstand=D.vorstand;darfAlles=!!D.alles;meldTest=D.meldTest;mitglieder=alle.filter(p=>p.mit).sort((a,b)=>rang(a.stamm)-rang(b.stamm)||a.stamm.localeCompare(b.stamm,'de')||a.n-b.n);
  ORT={};for(const z of D.personen)if(z[1]===1&&z[21]){const p=P[z[0]],k=[z[20]??'',z[21],z[22]??''].join('|').toLowerCase(),c=D.orte[k],inl=!z[22]||/^(deutschland|de|germany|brd)$/i.test(z[22]);p.ortname=p.ort+(inl?'':', '+p.land);ORT[p.ortname]??=c?[(c[1]+180)*10,(merc(84)-merc(c[0]))*1800/Math.PI]:null}
  ort=[];
@@ -136,39 +142,42 @@ const zeigOrt=()=>{const c=ORT[ort[0]];if(!c)return ansicht('Deutschland');$('ka
 const olist=()=>Object.keys(ORT).sort((a,b)=>a.localeCompare(b,'de')).filter(o=>!ort.length||ort.includes(o)).map(o=>`<h2>${o}</h2>`+liste(mitglieder.filter(p=>p.ortname===o).map(p=>zeile(p,p.str||p.adr)))).join('')+(ort.length?'<p></p><button class="knopf hell" type="button" id="alleorte">Alle Orte zeigen</button>':'');
 // Alle Personen (nur mit dem Haken „Alles sehen“). Die Angaben der Nichtmitglieder bleiben nur im Arbeitsspeicher.
 let aq='',awas='Alle',azahl=50;
-const AWAS={Alle:()=>true,Mitglieder:p=>p.mit,Nichtmitglieder:p=>p.art===2,Verstorbene:p=>p.tot};
+const AWAS={Alle:()=>true,Mitglieder:p=>p.mit,Nichtmitglieder:p=>p.art===2&&!p.x?.ohne,Verstorbene:p=>p.tot,'Ohne Sterbedatum':p=>p.x?.ohne};
 const holeMehr=()=>{if(!darfAlles||MEHR||mehrStand==='laedt'||Date.now()-mehrZeit<1e4)return;mehrStand='laedt';const c=code,fertig=x=>{if(c!==code)return;
-  if(x?.personen){MEHR={};for(const z of x.personen)MEHR[z[0]]=felder(z);for(const p of alle){p.x=MEHR[p.id];delete p.heu2}mehrStand=''}else{mehrStand='fehler';mehrZeit=Date.now()}
-  const[h,i]=location.hash.slice(1).split('-');if(h==='alle'&&$('alleliste')){$('mehr').innerHTML=mehrText();$('alleliste').innerHTML=alist()}else if(h==='person'&&P[i]?.art===2){pos[h+'-'+i]=scrollY;zeig(true)}};
+  if(x?.personen){MEHR={};PAARX=paareAus(x.paare||[]);for(const z of x.personen)MEHR[z[0]]=felder(z);for(const p of alle){p.x=MEHR[p.id];delete p.heu2}mehrStand=''}else{mehrStand='fehler';mehrZeit=Date.now()}
+  const[h,i]=location.hash.slice(1).split('-');if(h==='alle'&&$('alleliste')){$('mehr').innerHTML=mehrText();$('alleliste').innerHTML=alist()}else if(h==='person'&&P[i]&&(MEHR||P[i].art===2)){pos[h+'-'+i]=scrollY;zeig(true)}};
  ruf('allePersonen',c).then(fertig,()=>fertig())};
 const mehrText=()=>MEHR?'':mehrStand==='fehler'?'Keine Verbindung. Bei Nichtmitgliedern siehst du deshalb nur den Namen.':'Angaben zu den Nichtmitgliedern werden geladen …';
 const alist=()=>{const w=esc(aq).toLowerCase().split(/\s+/).filter(Boolean),t=alle.filter(p=>{if(!AWAS[awas](p))return false;if(!w.length)return true;const a=p.x||p;p.heu2??=[p.heu,a.weitere,a.genannt,a.geborene,a.geb,a.gest,a.gort,a.ort,a.beruf,a.stamm].join(' ').toLowerCase();return w.every(y=>p.heu2.includes(y))});
- return t.length?`<p>${t.length.toLocaleString('de-DE')} ${t.length===1?'Person':'Personen, die Ältesten zuerst'}</p>`+liste(t.slice(0,azahl).map(p=>{const a=p.x||p;return zeile(p,[p.mit?'Mitglied':p.art===2&&'Kein Mitglied',p.tot?jahre(p):jahr(a.geb)&&'geboren '+jahr(a.geb),p.tot?'':a.ort].filter(Boolean).join(', '))}))+(t.length>azahl?'<p></p><button type="button" class="knopf hell" id="amehr">Mehr zeigen</button>':''):'<p class="hinweis">Niemand gefunden.</p>'};
+ return t.length?`<p>${t.length.toLocaleString('de-DE')} ${t.length===1?'Person':'Personen, die Ältesten zuerst'}</p>`+liste(t.slice(0,azahl).map(p=>{const a=p.x||p;return zeile(p,[p.mit?'Mitglied':p.art===2&&(a.ohne?'Sterbedatum fehlt':'Kein Mitglied'),p.tot?jahre(p):jahr(a.geb)&&'geboren '+jahr(a.geb),p.tot?'':a.ort].filter(Boolean).join(', '))}))+(t.length>azahl?'<p></p><button type="button" class="knopf hell" id="amehr">Mehr zeigen</button>':''):'<p class="hinweis">Niemand gefunden.</p>'};
 // Verwandtschaft
+const halb=(a,b)=>!!(a.v&&b.v&&a.v!==b.v||a.m&&b.m&&a.m!==b.m);   // nur wenn es feststeht, nicht bei fehlenden Angaben
 const ahnen=p=>{const m=new Map([[p.id,[p.id]]]);for(const[i,w]of m)for(const e of[P[i].v,P[i].m])if(P[e]&&!m.has(e))m.set(e,[...w,e]);return m};
 const ur=n=>n<1?'':('Ur'+'ur'.repeat(n-1)),gr=(n,t)=>n<1?t:n===1?'Groß'+t.toLowerCase():ur(n-1)+'groß'+t.toLowerCase();
 const blut=(A,B)=>{const x=ahnen(A),y=ahnen(B);let z=null;for(const[i,w]of x)if(y.has(i)){const n=w.length+y.get(i).length;if(!z||n<z.n)z={n,i,wa:w,wb:y.get(i)}}
  if(!z)return null;const a=z.wa.length-1,b=z.wb.length-1,w=B.s==='w',g=n=>n>1?` ${n}. Grades`:'';let t;
  if(!a)t=b===1?(w?'Tochter':'Sohn'):b===2?(w?'Enkelin':'Enkel'):ur(b-2)+(w?'enkelin':'enkel');
  else if(!b)t=gr(a-1,w?'Mutter':'Vater');
- else if(a===b)t=a===1?((A.v===B.v&&A.m===B.m?'':'Halb')+(w?'Schwester':'Bruder')).replace(/(Halb)(.)/,(_,h,c)=>h+c.toLowerCase()):(w?'Cousine':'Cousin')+g(a-1);
+ else if(a===b)t=a===1?((halb(A,B)?'Halb':'')+(w?'Schwester':'Bruder')).replace(/(Halb)(.)/,(_,h,c)=>h+c.toLowerCase()):(w?'Cousine':'Cousin')+g(a-1);
  else if(a>b)t=gr(a-b-1,w?'Tante':'Onkel')+g(b);else t=gr(b-a-1,w?'Nichte':'Neffe')+g(a);
  if(!a&&b>6)t=(w?'Nachfahrin':'Nachfahre')+` in der ${b}. Generation`;if(!b&&a>6)t=(w?'Vorfahrin':'Vorfahr')+` vor ${a} Generationen`;if(a&&b&&Math.abs(a-b)>4)t='';
  return{...z,t,grad:a+b}};
-const ist=(A,B,t)=>!t?(A.id===ICH?`${B.vn} ist entfernt mit dir verwandt.`:`${B.vn} ist entfernt mit ${A.vn} verwandt.`):A.id===ICH?`${B.vn} ist dein${B.s==='w'?'e':''} ${t}.`:`${B.vn} ist ${B.s==='w'?'die':'der'} ${t} von ${A.vn}.`;
-const gatte=p=>p.s==='w'?'Ehefrau':'Ehemann';
+const ist=(A,B,t)=>!t?(A.id===ICH?`${B.vn} ist entfernt mit dir verwandt.`:`${B.vn} ist entfernt mit ${A.vn} verwandt.`):A.id===ICH?`${B.vn} ist dein${B.s==='w'?'e':''} ${B.s==='w'?t:t.replace(/^frühere /,'früherer ')}.`:`${B.vn} ist ${B.s==='w'?'die':'der'} ${t} von ${A.vn}.`;
+const gatte=(p,von)=>{const k=paarArt(p,von)??0,w=p.s==='w';return(k%2?'frühere ':'')+(k>1||!p.s?(w?'Partnerin':'Partner'):w?'Ehefrau':'Ehemann')};
+const gattin=(p,von)=>{const t=gatte(p,von);return t.startsWith('frühere ')?(p.s==='w'?'Frühere ':'Früherer ')+t.slice(8):t};
 const satz=(A,B)=>{let b=blut(A,B);if(b)return{text:ist(A,B,b.t),b};
- if(A.pa===B.id)return{text:ist(A,B,gatte(B))};
- const pb=P[B.pa],pa=P[A.pa];
- if(pb&&(b=blut(A,pb)))return{text:`${ist(pb,B,gatte(B))} ${ist(A,pb,b.t)}`,b};
- if(pa&&(b=blut(pa,B)))return{text:`${ist(pa,B,b.t)} ${ist(A,pa,gatte(pa))}`,b};
- if(pa&&pb&&(b=blut(pa,pb)))return{text:`${ist(pb,B,gatte(B))} ${ist(pa,pb,b.t)} ${ist(A,pa,gatte(pa))}`,b};
+ const echt=p=>partner(p).reverse().filter(x=>paarArt(p,x)!==4),pa=P[A.pa]||echt(A)[0],pbs=echt(B);
+ if(pbs.includes(A))return{text:ist(A,B,gatte(B,A))};
+ for(const pb of pbs)if(b=blut(A,pb))return{text:`${ist(pb,B,gatte(B,pb))} ${ist(A,pb,b.t)}`,b};
+ if(pa&&(b=blut(pa,B)))return{text:`${ist(pa,B,b.t)} ${ist(A,pa,gatte(pa,A))}`,b};
+ for(const pb of pbs)if(pa&&(b=blut(pa,pb)))return{text:`${ist(pb,B,gatte(B,pb))} ${ist(pa,pb,b.t)} ${ist(A,pa,gatte(pa,A))}`,b};
+ for(const k of kinder(B))if(b=blut(A,k))return{text:`${B.vn} ist ${B.s==='w'?'die Mutter':'der Vater'} von ${k.vn}. ${k===A?'':ist(A,k,b.t)}`.trim(),b};
  return{text:'Keine Verwandtschaft gefunden.'}};
 let paar=[0,0],dran=1,vq='';
 const vlist=()=>!vq.trim()?'':(t=>t.length?`<ul class="liste">${t.map(p=>`<li><button type="button" data-nimm="${p.id}"><span><b>${name(p)}</b><small>${jahre(p)}</small></span></button></li>`).join('')}</ul>`:'<p class="hinweis">Niemand gefunden.</p>')(treffer(alle,vq).slice(0,12));
-const rolle=(p,von)=>(p.id===von.pa&&p.id!==von.v&&p.id!==von.m?gatte(p):von.v===p.id?'Vater':von.m===p.id?'Mutter':p.s==='w'?'Tochter':'Sohn')+' von '+von.vn;
+const rolle=(p,von)=>(p.id!==von.v&&p.id!==von.m&&p.v!==von.id&&p.m!==von.id&&paarArt(p,von)!=null?gattin(p,von):von.v===p.id?'Vater':von.m===p.id?'Mutter':p.s==='w'?'Tochter':'Sohn')+' von '+von.vn;
 const kette=(A,B,b)=>{const auf=b.wa.map(i=>P[i]),ab=b.wb.map(i=>P[i]).reverse(),k=P[b.i],echt=auf.length>1&&ab.length>1;
- const c1=auf.at(-2),c2=ab[1],g=P[k.pa],beide=echt&&g&&[c1,c2].every(c=>c.v===g.id||c.m===g.id);
+ const c1=auf.at(-2),c2=ab[1],g=echt&&P[c1.v===k.id?c1.m:c1.v],beide=echt&&g&&[c1,c2].every(c=>c.v===g.id||c.m===g.id);
  const weg=[...auf,...ab.slice(1)];if(weg[0]!==A)weg.unshift(A);if(weg.at(-1)!==B)weg.push(B);
  const knopf=(p,t)=>`<button type="button" data-zu="person-${p.id}"><b>${name(p)}${p.id===ICH?' (du)':''}</b>${t?`<small>${t}</small>`:''}<small>${jahre(p)}</small></button>`;
  return`<h2>So hängt ihr zusammen</h2><ol class="kette">${weg.map((p,n)=>p===k&&echt?`<li class="g"><div class="ahn"><p>${beide?'Gemeinsame Vorfahren':k.s==='w'?'Gemeinsame Vorfahrin':'Gemeinsamer Vorfahr'}</p>${knopf(p,rolle(p,weg[n-1]))}${beide?knopf(g,rolle(g,weg[n-1])):''}</div></li>`:`<li>${knopf(p,n?rolle(p,weg[n-1]):'')}</li>`).join('')}</ol>`};
@@ -183,20 +192,28 @@ const kurz=t=>t.length>20?t.slice(0,19).replace(/&[^;]*$/,'')+'…':t;
 const spanne=L=>{const m={};for(const n of L.n){const a=m[n.g]??=[1e9,-1e9];a[0]=Math.min(a[0],n.x-W/2);a[1]=Math.max(a[1],n.x+W/2)}return m};
 const schieb=(L,x)=>L.n.forEach(n=>n.x+=x);
 const dazu=(L,M,dir)=>{const a=spanne(L),b=spanne(M);let x=0;for(const g in b)if(a[g])x=dir>0?Math.max(x,a[g][1]+G-b[g][0]):Math.min(x,a[g][0]-G-b[g][1]);schieb(M,x);L.n.push(...M.n);L.e.push(...M.e)};
-const nachf=(p,g)=>{if(g>60)return{n:[{p,x:0,g}],e:[],get r(){return this.n[0]}};const a={p,x:0,g},L={n:[a],e:[],r:a},k=kinder(p),b=P[p.pa]&&modus!=='vorfahren'?{p:P[p.pa],x:W+10,g}:null;if(b)L.n.push(b);
- if(k.length&&!offen.down.has(p.id))a.ab=1;
- if(k.length&&offen.down.has(p.id)){const ks=k.map(c=>nachf(c,g+1)),K=ks[0];ks.slice(1).forEach(c=>dazu(K,c,1));const w=ks.map(c=>c.r);schieb(K,(b?(W+10)/2:0)-(w[0].x+w.at(-1).x)/2);L.n.push(...K.n);L.e.push(...K.e,{o:b?[a,b]:[a],k:w})}
- else if(b)L.e.push({o:[a,b],k:[]});return L};
-const vorf=(p,L,dir)=>{const a=L.r,s=geschw(p),e=eltern(p);let reihe=[a];
- if(s.length&&offen.up.has(p.id)){if(offen.sib.has(p.id))s.sort((x,y)=>x.n-y.n).forEach(x=>{const M=nachf(x,a.g),li=dir?dir<0:x.n<p.n;dazu(L,M,li?-1:1);reihe.push(M.r)});else a.seite=dir>0?1:-1}
+/* Der heutige Partner steht rechts, frühere links. Jedes Kind hängt unter seinen Eltern; ist nur ein Elternteil bekannt, unter diesem allein. */
+const nachf=(p,g)=>{if(g>60)return{n:[{p,x:0,g}],e:[],get r(){return this.n[0]}};const a={p,x:0,g},L={n:[a],e:[],r:a},k=kinder(p),D=W+10,ps=modus==='vorfahren'?[]:partner(p),re=ps.pop(),
+ b=[...ps.map((x,i)=>({p:x,x:(i-ps.length)*D,g})),...(re?[{p:re,x:D,g}]:[])];L.n.push(...b);
+ const auf=k.length&&offen.down.has(p.id);if(k.length&&!auf)a.ab=1;
+ const gr=[...b.filter(n=>n.x<0),null,...b.filter(n=>n.x>0)].map(n=>({n,k:auf?k.filter(c=>n?c.v===n.p.id||c.m===n.p.id:!b.some(o=>c.v===o.p.id||c.m===o.p.id)):[]}));
+ const mk=gr.filter(x=>x.k.length);let K=null;for(const x of mk){x.r=x.k.map(c=>{const M=nachf(c,g+1);K?dazu(K,M,1):K=M;return M.r})}
+ if(K){const m=mk.map(x=>!x.n?0:(x.n.x+(x.n.x<0?D/2:-D/2)))
+ ,w=mk.flatMap(x=>x.r);schieb(K,(m[0]+m.at(-1))/2-(w[0].x+w.at(-1).x)/2);L.n.push(...K.n);L.e.push(...K.e)}
+ gr.forEach(x=>{const i=mk.indexOf(x),d=i<0?0:(i-(mk.length-1)/2)*Math.min(12,48/mk.length);if(x.n)L.e.push({o:x.n.x<0?[x.n,a]:[a,x.n],k:x.r||[],fest:x.n.x<0?'l':'r',d});else if(x.r)L.e.push({o:[a],k:x.r,d})});return L};
+const vorf=(p,L,dir)=>{const a=L.r,s=geschw(p),e=eltern(p);let reihe=[a],hg=[];
+ if(s.length&&offen.up.has(p.id)){if(offen.sib.has(p.id)){const links=x=>dir?dir<0:halb(x,p)?!!p.v&&x.v===p.v:x.n<p.n,aussen=l=>[...l.filter(links).reverse(),...l.filter(x=>!links(x))];aussen(s.filter(x=>!halb(x,p))).forEach(x=>{const M=nachf(x,a.g),li=links(x);dazu(L,M,li?-1:1);reihe.push(M.r)});
+  for(const x of aussen(s.filter(x=>halb(x,p)))){const v=p.v&&x.v===p.v,c=P[v?p.v:p.m],y=P[v?x.m:x.v],t=hg.find(h=>h.c===c&&h.y===y)||(hg.push({c,y,li:links(x),k:[]}),hg.at(-1)),M=nachf(x,a.g);dazu(L,M,t.li?-1:1);t.k.push(M.r)}}
+  else a.seite=dir>0?1:-1}
  if(e.length&&!offen.up.has(p.id))a.auf=1;
  if(e.length&&offen.up.has(p.id)){const c=(Math.min(...reihe.map(n=>n.x))+Math.max(...reihe.map(n=>n.x)))/2,o=[];
- e.forEach((x,i)=>{const n={p:x,x:0,g:a.g-1},ri=i?1:-1,M=vorf(x,{n:[n],e:[],r:n},ri);schieb(M,(e.length<2?c:c+ri*(W+10)/2)-n.x);dazu(L,M,ri);o.push(n)});L.e.push({o,k:reihe})}
+ e.forEach((x,i)=>{const n={p:x,x:0,g:a.g-1},ri=i?1:-1,M=vorf(x,{n:[n],e:[],r:n},ri);schieb(M,(e.length<2?c:c+ri*(W+10)/2)-n.x);dazu(L,M,ri);o.push(n)});L.e.push({o,k:reihe});
+ hg.forEach((h,i)=>{const c=o.find(n=>n.p===h.c),d=(i+1)*(i%2?-10:10);if(h.y&&!dir){const n={p:h.y,x:0,g:a.g-1};dazu(L,{n:[n],e:[]},h.li?-1:1);L.e.push({o:h.li?[n,c]:[c,n],k:h.k,fest:h.li?'l':'r',d})}else L.e.push({o:[c],k:h.k,d})})}
  return L};
 const baumsvg=(p,druck)=>{offen??=oeffne(p,modus);const L=vorf(p,nachf(p,0),0),F=druck?{bg:'#fff',ink:'#1d1618',soft:'#5a4d50',line:'#9d8a8f',link:'#6d1a30'}:{bg:'var(--bg)',ink:'var(--ink)',soft:'var(--soft)',line:'var(--line)',link:'var(--link)'};
  const xs=L.n.map(n=>n.x),gs=L.n.map(n=>n.g),x0=Math.min(...xs)-W/2-28,g0=Math.min(...gs),w=Math.max(...xs)+W/2+28-x0,y=n=>(n.g-g0)*(HH+V)+42,h=(Math.max(...gs)-g0)*(HH+V)+HH+84;
- const li=L.e.map(({o,k})=>{const[a,b]=o,ya=y(a);let s='',m=a.x,von=ya+HH;if(b){const l=a.x+W/2,r=b.x-W/2;s+=`M${l} ${ya+HH/2}H${r}`;const kx=k.length?(Math.min(...k.map(n=>n.x))+Math.max(...k.map(n=>n.x)))/2:0;m=Math.max(l+5,Math.min(r-5,kx));von=ya+HH/2}
-  if(k.length){const u=ya+HH+V/2,q=[m,...k.map(n=>n.x)];s+=`M${m} ${von}V${u}M${Math.min(...q)} ${u}H${Math.max(...q)}`+k.map(n=>`M${n.x} ${u}V${y(n)}`).join('')}return s}).join('');
+ const li=L.e.map(({o,k,fest,d=0})=>{const[a,b]=o,ya=y(a);let s='',m=a.x,von=ya+HH;if(b){const l=a.x+W/2,r=b.x-W/2;s+=`M${l} ${ya+HH/2}H${r}`;const kx=k.length?(Math.min(...k.map(n=>n.x))+Math.max(...k.map(n=>n.x)))/2:0;m=fest==='l'?l+5:fest?r-5:Math.max(l+5,Math.min(r-5,kx));von=ya+HH/2}
+  if(k.length){const u=ya+HH+V/2+d,q=[m,...k.map(n=>n.x)];s+=`M${m} ${von}V${u}M${Math.min(...q)} ${u}H${Math.max(...q)}`+k.map(n=>`M${n.x} ${u}V${y(n)}`).join('')}return s}).join('');
  const plus=(n,x,yy,art,t)=>druck?'':`<g role="button" tabindex="0" data-auf="${art}" data-id="${n.p.id}" aria-label="${t} von ${n.p.vn} zeigen"><circle cx="${x}" cy="${yy}" r="28" fill="transparent"/><circle cx="${x}" cy="${yy}" r="17" fill="#fff" stroke="#6d1a30" stroke-width="3"/><path d="M${x-8} ${yy}h16M${x} ${yy-8}v16" stroke="#6d1a30" stroke-width="3.500"/></g>`;
  const box=L.n.map(n=>{const m=n.p===p,c=m?'#fff':F.ink,yy=y(n);return`<g ${druck?'':`role="button" tabindex="0" data-p="${n.p.id}"`}><rect x="${n.x-W/2}" y="${yy}" width="${W}" height="${HH}" rx="11" fill="${m?'#6d1a30':F.bg}" stroke="${m?'#6d1a30':marke.includes(n.p.id)?F.link:F.line}" stroke-width="${marke.includes(n.p.id)?6:2}"/><text x="${n.x}" y="${yy+26}" text-anchor="middle" font-size="19" fill="${c}"><tspan font-weight="700">${kurz(n.p.vn+(n.p.kose?" "+n.p.kose:"")+(n.p.zaehl?" "+n.p.zaehl:""))}</tspan><tspan x="${n.x}" dy="20" font-size="17">${kurz(n.p.nach)}</tspan><tspan x="${n.x}" dy="20" font-size="15" fill="${m?'#fff':F.soft}">${jahre(n.p)}</tspan></text></g>`}).join('');
  const mehr=L.n.map(n=>(n.auf?plus(n,n.x,y(n)-15,'up','Eltern'):'')+(n.ab?plus(n,n.x,y(n)+HH+15,'down','Kinder'):'')+(n.seite?plus(n,n.x+n.seite*W/2,y(n)+6,'sib','Geschwister'):'')).join('');
@@ -235,6 +252,7 @@ const fuer=p=>`<p class="du">${p.id===ICH?'Für dich selbst':'Für '+name(p)}</p
 const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste Version zuerst. */
 const VERSIONEN=[
+[14,'17.12.2026','Stammbaum und Familie zeigen jetzt auch frühere Ehen, und jedes Kind steht bei seinen Eltern. Genaue Angaben gibt es nur noch bei Mitgliedern und bei Verstorbenen, deren Sterbedatum bekannt ist.'],
 [13,'17.12.2026','Tippe bei einem Mitglied auf die Adresse: Die Karte zeigt dir den Ort und alle Mitglieder, die dort wohnen.'],
 [12,'17.12.2026','Einen eigenen Zugang gibt es jetzt schon ab 16 Jahren.'],
 [11,'17.12.2026','Auf dem Handy zeigt ein Tipp, wie du das Portal auf den Startbildschirm legst. Wer neu in der Familie eingetragen oder gerade 18 geworden ist, kann sich den Zugang sofort selbst holen.'],
@@ -254,7 +272,7 @@ aendern:id=>{const p=P[id]||P[ICH];return`<div class="schmal">${H('Was hat sich 
 mkontakt:id=>{const p=P[id]||P[ICH],n=nurName(p),mit=n?[]:mitglieder.filter(q=>q!==p&&p.str&&q.str===p.str&&q.ort===p.ort);WER={auch:mit.map(q=>q.id)};return mform('kontakt',p.id,'Adresse und Kontakt',`${fuer(p)}<p>Ändere nur, was nicht mehr stimmt.${n?' Aus Datenschutzgründen sind die bisherigen Angaben hier nicht sichtbar.':''}</p>${ein('str','Straße und Hausnummer',p.str)}<div class="neben"><div>${ein('plz','PLZ',inl(p.land)&&/^\d{4}$/.test(p.plz)?'0'+p.plz:p.plz)}</div><div>${ein('ort','Ort',p.ort)}</div></div>${ein('land','Land',p.land||(n?'':'Deutschland'))}${mit.length?`<fieldset class="haken"><legend>Wer ist mit umgezogen?</legend>${mit.map(q=>`<label><input type="checkbox" name="auch" value="${q.id}">${name(q)}</label>`).join('')}</fieldset>`:''}${ein('mobil','Mobilnummer',p.mobil,'type="tel"')}${ein('tel','Telefon (Festnetz)',p.tel,'type="tel"')}${ein('mail','E-Mail',p.mail,'type="email"')}`)},
 mehe:id=>{const p=P[id]||P[ICH];WER={};return`<div class="schmal">${H('Hochzeit oder Scheidung')}${fuer(p)}<div class="arten"><button type="button" class="knopf hell" data-zu="mhochzeit-${p.id}">${I('paar')}Hochzeit</button><button type="button" class="knopf hell" data-zu="mscheidung-${p.id}">${I('stift')}Scheidung</button></div></div>`},
 mhochzeit:id=>{const p=P[id]||P[ICH];WER={partner:P[p.pa]?p.pa:0};return mform('hochzeit',p.id,'Hochzeit',`${fuer(p)}<h2>Mit wem?</h2><p>Steht die Person schon im Stammbaum, dann suche sie hier. Sonst trage sie darunter ein.</p>${werfeld('partner')}<div id="neupartner" ${WER.partner?'hidden':''}><h2>Neue Person eintragen</h2>${ein('vn','Vorname')}${ein('nn','Nachname nach der Hochzeit')}${ein('geborene','Geburtsname')}${wahl2('geschl','Geschlecht',[['Weiblich','Frau'],['Männlich','Mann']])}${dat('geb','Geburtsdatum')}${ein('gort','Geburtsort')}</div><h2>Die Hochzeit</h2>${dat('hs','Standesamtlich am')}${ein('hso','Ort')}${dat('hk','Kirchlich am')}${ein('hko','Ort')}${ein('sonst',`Neuer Nachname von ${p.vn} (falls geändert)`)}`)},
-mscheidung:id=>{const p=P[id]||P[ICH];WER={};return mform('scheidung',p.id,'Scheidung',`${fuer(p)}${P[p.pa]?`<p>Verheiratet mit ${name(P[p.pa])}.</p>`:''}${dat('hs','Geschieden am (falls bekannt)')}`)},
+mscheidung:id=>{const p=P[id]||P[ICH];WER={};return mform('scheidung',p.id,'Scheidung',`${fuer(p)}${P[p.pa]&&!(paarArt(p,P[p.pa])%2)?`<p>Verheiratet mit ${name(P[p.pa])}.</p>`:''}${dat('hs','Geschieden am (falls bekannt)')}`)},
 mkind:id=>{const p=P[id]||P[ICH];WER={partner:P[p.pa]?p.pa:0};return mform('kind',p.id,'Kind geboren',`<p class="du">Kind von ${name(p)}</p>${ein('vn','Vorname (Rufname)')}${ein('weitere','Weitere Vornamen')}${ein('genannt','Kosename (wenn es einen gibt)')}${ein('nn','Nachname',p.nach)}${wahl2('geschl','Mädchen oder Junge?',[['Weiblich','Mädchen'],['Männlich','Junge']])}${dat('geb','Geboren am')}${ein('gort','Geburtsort')}<h2>${p.s==='w'?'Vater':p.s==='m'?'Mutter':'Anderer Elternteil'}</h2>${werfeld('partner')}`)},
 mtod:id=>{const p=P[id];WER={person:p?p.id:0};return mform('tod',0,'Todesfall',`${werfeld('person')}${dat('gest','Gestorben am')}<p>Ist nur das Jahr bekannt, genügt das Jahr.</p>${ein('sort','Sterbeort')}<label for="f_sonst">Möchtest du noch etwas dazu schreiben?</label><textarea id="f_sonst" name="sonst"></textarea>`)},
 msonst:id=>{const p=P[id]||P[ICH],n=nurName(p);WER={};return mform('sonst',p.id,'Etwas anderes',`${fuer(p)}<label for="f_sonst">Was soll geändert werden?</label><textarea id="f_sonst" name="sonst"></textarea><p></p>${ein('beruf','Beruf',p.beruf)}${ein('titel','Akademischer Titel',p.titel)}${ein('genannt','Kosename',p.genannt)}${ein('weitere','Weitere Vornamen',p.weitere)}${ein('web','Website (zum Beispiel LinkedIn)',p.web)}`)}};
@@ -275,14 +293,17 @@ const S={
 start:()=>`${H('Was möchtest du sehen?')}<div class="kacheln">${[['mitglieder','mitglieder','Mitglieder'],['baum-'+ICH,'baum','Stamm&shy;baum'],['verwandt','paar','Verwandt&shy;schaft'],['geburtstage','geburtstage','Geburts&shy;tage'],['karte','karte','Karte'],['aendern','stift','Daten ändern']].map(([z,i,t])=>`<button type="button" data-zu="${z}">${I(i)}${t}</button>`).join('')}</div>${darfAlles?`<p></p><button type="button" class="knopf hell" data-zu="alle">${I('mitglieder')}Alle Personen, auch Verstorbene und Nichtmitglieder</button>`:''}${tipp()}`,
 alle:()=>{if(!darfAlles)return S.start();holeMehr();return`${H('Alle Personen')}<label for="allesuche">Name, Ort oder Jahr suchen</label><input id="allesuche" type="search" autocomplete="off" value="${esc(aq)}"><div class="wahl" role="group" aria-label="Wen zeigen?">${Object.keys(AWAS).map(n=>`<button type="button" data-awas="${n}" aria-pressed="${n===awas}">${n}</button>`).join('')}</div><p id="mehr" role="status">${mehrText()}</p><div id="alleliste">${alist()}</div>`},
 mitglieder:()=>`${H('Mitglieder')}<label for="suche">Name, Ort oder Stamm suchen</label><input id="suche" type="search" autocomplete="off" value="${q.replace(/[&"<>]/g,'')}"><div id="erg">${mlist()}</div>${vorstand?`<h2>Alle Mitglieder als Liste</h2><p>Nur für den Vorstand sichtbar. Mit Adressen, Telefonnummern und E-Mails. Die Datei öffnet sich mit Excel.</p><button type="button" class="knopf hell" id="csv">${I('lad')}Liste herunterladen (CSV)</button><p id="ok" role="status"></p>`:''}`,
-person:id=>{const p=P[id]||P[ICH],f=[],a=p.x||p,zeigt=!nurName(p)||p.x;if(!zeigt)holeMehr();
- if(P[p.v])f.push([P[p.v],'Vater']);if(P[p.m])f.push([P[p.m],'Mutter']);if(P[p.pa])f.push([P[p.pa],P[p.pa].s==='w'?'Ehefrau':P[p.pa].s==='m'?'Ehemann':'Partner']);
- kinder(p).forEach(k=>f.push([k,k.s==='w'?'Tochter':'Sohn']));geschw(p).forEach(k=>f.push([k,k.s==='w'?'Schwester':'Bruder']));
+person:id=>{const p=P[id]||P[ICH],f=[],a=p.x||p,zeigt=!nurName(p)||p.x;holeMehr();
+ const G=(t,x)=>x.length&&f.push(`<h3>${t}</h3>`+liste(x.map(([y,r])=>zeile(y,[r,jahre(y)].filter(Boolean).join(', '))))),kk=k=>[k,k.s==='w'?'Tochter':k.s==='m'?'Sohn':'Kind'],ki=kinder(p),da=new Set;
+ G('Eltern',[P[p.v]&&[P[p.v],'Vater'],P[p.m]&&[P[p.m],'Mutter']].filter(Boolean));
+ for(const x of partner(p,PAARX||PAARE).reverse()){const k=ki.filter(c=>c.v===x.id||c.m===x.id),n=paarArt(p,x);k.forEach(c=>da.add(c));G(`Mit ${x.vn}${n%2?n===1?' (frühere Ehe)':' (früher)':''}`,[[x,n===4?(x.s==='w'?'Mutter von ':'Vater von ')+k[0].vn:gattin(x,p)],...k.map(kk)])}
+ G(da.size?'Weitere Kinder':'Kinder',ki.filter(c=>!da.has(c)).map(kk));
+ G('Geschwister',geschw(p).map(k=>[k,(halb(p,k)?'Halb':'')+(k.s==='w'?'Schwester':'Bruder')]).map(([k,t])=>[k,t.replace(/Halb(.)/,(_,c)=>'Halb'+c.toLowerCase())]));
  const z=(a,b)=>b?`<dt>${a}</dt><dd>${b}</dd>`:'';
- return H(name(p))+`<p class="du">${p.id===ICH?'Das bist du.':satz(P[ICH],p).text}</p><div class="spalten"><div>`+(!zeigt?`<p class="hinweis">${darfAlles?mehrText():'Hier stehen nur der Name und die Familie, weil diese Person kein Mitglied ist.'}</p>`:(p.x?'<p class="hinweis">Kein Mitglied. Die anderen Mitglieder sehen hier nur den Namen und die Familie.</p>':'')+
+ return H(name(p))+`<p class="du">${p.id===ICH?'Das bist du.':satz(P[ICH],p).text}</p><div class="spalten"><div>`+(!zeigt?`<p class="hinweis">${darfAlles?mehrText():'Hier stehen nur der Name und die Familie. Mehr zeigen wir nur bei Mitgliedern und bei Verstorbenen, deren Sterbedatum bekannt ist.'}</p>`:(p.x?`<p class="hinweis">${p.x.ohne?'In den Stammdaten steht „nicht lebend“, aber das Sterbedatum fehlt.':'Kein Mitglied.'} Die anderen Mitglieder sehen hier nur den Namen und die Familie.</p>`:'')+
  [a.mobil,a.tel].filter(Boolean).map(t=>`<a class="knopf" target="_top" href="tel:${t.replace(/[^+\d]/g,'')}">${I('tel')}<span>Anrufen: ${t}</span></a>`).join('')+(a.mail?`<a class="knopf" target="_top" href="mailto:${a.mail}">${I('mail')}<span>E-Mail schreiben: ${a.mail}</span></a>`:'')+
  `<dl>${z('Stamm',a.stamm)}${z('Adresse',p.mit&&p.ortname in ORT?`<button type="button" class="ortlink" data-zu="karte-${p.id}">${I('karte')}<span>${p.adr}<small>Wer wohnt noch hier? Auf der Karte zeigen</small></span></button>`:a.adr)}${z('Geboren',[a.geb,a.gort&&'in '+a.gort].filter(Boolean).join(' ')+(p.tot||alter(a)===null?'':`, ${alter(a)} Jahre alt`))}${z('Gestorben',a.gest)}${z('Geburtsname',a.geborene)}${z('Weitere Vornamen',a.weitere)}${z('Genannt',a.genannt)}${z('Titel',a.titel)}${z('Beruf',a.beruf)}</dl>`)+
- `<button class="knopf hell" type="button" data-zu="baum-${p.id}">${I('baum')}Im Stammbaum zeigen</button>${p.mit?`<button class="knopf hell" type="button" data-zu="aendern-${p.id}">${I('stift')}Etwas stimmt nicht? Änderung melden</button>`:''}</div><div><h2>Familie</h2>${liste(f.map(([x,r])=>zeile(x,[r,jahre(x)].filter(Boolean).join(', '))))}</div></div>`},
+ `<button class="knopf hell" type="button" data-zu="baum-${p.id}">${I('baum')}Im Stammbaum zeigen</button>${p.mit?`<button class="knopf hell" type="button" data-zu="aendern-${p.id}">${I('stift')}Etwas stimmt nicht? Änderung melden</button>`:''}</div><div><h2>Familie</h2>${f.join('')||'<p>Keine Angaben.</p>'}</div></div>`},
 baum:id=>{const p=P[id]||P[ICH];return`${H('Stammbaum von '+p.vn)}<div class="wahl" role="group" aria-label="Ansicht">${[['familie','Familie'],['vorfahren','Vorfahren'],['nachfahren','Nachfahren']].map(([m,t])=>`<button type="button" data-modus="${m}" aria-pressed="${m===modus}">${t}</button>`).join('')}</div><p>Das Plus zeigt weitere Verwandte. Tippe auf einen Namen für mehr.</p><div class="feld" id="feld" tabindex="0" aria-label="Stammbaum"></div><div class="zoom"><button type="button" data-z="0.8" aria-label="Kleiner">−</button><button type="button" data-z="1.25" aria-label="Größer">+</button><button type="button" data-z="0">Alles zeigen</button></div><button type="button" class="knopf hell" id="pdf">${I('lad')}Als PDF speichern</button><p id="ok" role="status"></p><h2>Andere Person suchen</h2><label for="bsuche">Name</label><input id="bsuche" type="search" autocomplete="off"><div id="berg"></div>`},
 verwandt:()=>`${H('Wie sind wir verwandt?')}<div class="spalten"><div><div class="zwei">${paar.map((i,n)=>`<button type="button" data-dran="${n}" aria-pressed="${n===dran}"><small>${n?'Zweite':'Erste'} Person</small><b>${name(P[i])}${i===ICH?' (du)':''}</b></button>`).join('')}</div><label for="vsuche">${dran?'Zweite':'Erste'} Person ändern: Name eingeben</label><input id="vsuche" type="search" autocomplete="off"></div><div id="verg">${verg()}</div></div>`,
 geburtstage:()=>{let m='',h='',x=[];const f=()=>{if(x.length)h+=`<section><h2>${m}</h2>${liste(x)}</section>`;x=[]};
@@ -335,7 +356,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')blattzu();const t=e.
 document.addEventListener('input',e=>{const wk=e.target.dataset?.wersuche;if(wk||e.target.id==='asuche'){const v=e.target.value.trim(),t=v?treffer(alle,v).slice(0,10):[],z=p=>`<li><button type="button" ${wk?`data-wer="${wk}:${p.id}"`:`data-zu="aendern-${p.id}"`}><span><b>${name(p)}</b><small>${jahre(p)}</small></span></button></li>`;(wk?document.querySelector(`[data-werliste=${wk}]`):$('aerg')).innerHTML=!v?'':t.length?`<ul class="liste">${t.map(z).join('')}</ul><p></p>`:'<p class="hinweis">Niemand gefunden.</p>'}
  const dz=e.target.closest?.('.datum');if(dz&&e.target.value.length>=e.target.maxLength&&e.data)e.target.closest('label').nextElementSibling?.querySelector('input').focus();if(e.target.id==='allesuche'){aq=e.target.value;azahl=50;$('alleliste').innerHTML=alist()}if(e.target.id==='suche'){q=e.target.value;$('erg').innerHTML=mlist()}if(e.target.id==='vsuche'){vq=e.target.value;$('verg').innerHTML=vq.trim()?vlist():verg()}if(e.target.id==='bsuche'){baumq=e.target.value;$('berg').innerHTML=blist()}});
 const FEHLER={sperre:'Im Moment sind keine neuen Anmeldungen möglich. Bitte versuche es in einer halben Stunde noch einmal.',code:'Dieser Code stimmt nicht. Bitte prüfe ihn noch einmal.',netz:'Keine Verbindung. Bitte versuche es gleich noch einmal.'};
-const raus=()=>{merk.set('');lager.set();code='';P={};alle=[];mitglieder=[];stapel=['start'];pos={};q='';MEHR=null;mehrStand='';mehrZeit=0;darfAlles=false;aq=''};
+const raus=()=>{merk.set('');lager.set();code='';P={};alle=[];mitglieder=[];stapel=['start'];pos={};q='';MEHR=null;PAARX=null;mehrStand='';mehrZeit=0;darfAlles=false;aq=''};
 const anmelden=async c=>{const alt=lager.get(c);if(alt){code=c;fuellen(alt);zeig();$('fuss').textContent+=' Wird aktualisiert …';let x;try{x=await ruf('laden',c)}catch{x={fehler:'netz'}}if(code!==c)return;if(x?.personen){lager.set(c,x);const pp=paar,oo=ort;fuellen(x);ort=oo.filter(o=>o in ORT);if(P[pp[0]]&&P[pp[1]])paar=pp;const h=location.hash.slice(1)||'start';if(h==='mitglieder')$('erg').innerHTML=mlist();else if(h==='alle'&&$('alleliste')&&darfAlles)$('alleliste').innerHTML=alist();else if(/^(start|geburtstage|person)/.test(h)){pos[h]=scrollY;zeig(true)}}else if(x?.fehler==='code'){raus();zeig();$('fehler').textContent='Bitte melde dich neu an.'}else $('fuss').textContent='Keine Verbindung. Du siehst den letzten Stand.';return}
  wartet=true;zeig();let x;try{x=await ruf('laden',c)}catch{x={fehler:'netz'}}wartet=false;if(x?.personen){code=c;merk.set(c);lager.set(c,x);fuellen(x);offen=null;z=0;zeig()}else{const f=FEHLER[x?.fehler]?x.fehler:'netz';if(f==='code')merk.set('');zeig();$('code').value=c;$('fehler').textContent=FEHLER[f]}};
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='meldung')return pruefen(e.target);if(e.target.id==='form'){const c=$('code').value.trim();c?anmelden(c):$('fehler').textContent='Bitte den Code eingeben.'}
