@@ -20,10 +20,10 @@ header{background:var(--main);color:#fff}header>div,main,footer{max-width:780px;
 main{padding-block:1.3rem 2rem}
 .nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding-block:10px}
 .nav button{background:#fff;color:#6d1a30;border:0;border-radius:10px;min-height:52px;padding:6px 16px;font-weight:700;cursor:pointer}
-.kopf{display:flex;align-items:end;justify-content:space-between;min-height:128px;padding-top:16px}.kopf p{margin:0 0 20px;font-weight:700;font-size:1.5rem;line-height:1.15}.kopf{align-items:center;min-height:136px;padding-block:12px}.kopf p{margin:0}.kopf{gap:10px}.kopf p{flex:0 20 auto;min-width:min-content}.kopf img{flex:0 1 95px;width:95px;min-width:64px;height:auto;display:block}
+.kopf{display:flex;align-items:end;justify-content:space-between;min-height:128px;padding-top:16px}.kopf p{margin:0 0 20px;font-weight:700;font-size:1.4rem;line-height:1.15}.kopf{align-items:center;min-height:136px;padding-block:12px}.kopf p{margin:0}.kopf{gap:10px}.kopf p{flex:0 20 auto;min-width:min-content}.kopf img{flex:0 1 95px;width:95px;min-width:64px;height:auto;display:block}
 /* Felder richten sich nach ihrem Text: Handys vergrößern nur die Schrift, nicht die Abstände */
 .kacheln{display:flex;flex-wrap:wrap;gap:12px}.kacheln button{flex:1 1 40%;min-width:min-content}
-.kacheln button{background:var(--tile);border:2px solid var(--line);border-radius:14px;padding:16px 6px;min-height:124px;font-weight:700;cursor:pointer;display:grid;place-items:center;gap:6px}
+.kacheln button{background:var(--tile);border:2px solid var(--line);border-radius:14px;padding:16px 3px;min-height:124px;font-weight:700;cursor:pointer;display:grid;place-items:center;gap:6px}
 .kacheln svg{width:46px;height:46px;stroke:var(--link)}
 svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:620px){.kacheln button{flex-basis:28%}}
@@ -37,7 +37,7 @@ input{width:100%;min-height:58px;border:2px solid var(--line);border-radius:10px
 .knopf{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:62px;border:2px solid var(--main);border-radius:12px;background:var(--main);color:#fff;font-weight:700;text-decoration:none;padding:8px 14px;margin-bottom:12px;cursor:pointer;text-align:center;overflow-wrap:anywhere}
 .knopf svg{width:30px;height:30px;flex:none}.knopf.hell{background:none;color:var(--link);border-color:var(--link)}
 dl{margin:0 0 1.2rem}dt{color:var(--soft);font-size:.9rem}dd{margin:0 0 .7rem;font-size:1.05rem}
-.hinweis{background:var(--tile);border-radius:12px;padding:14px 16px}
+.hinweis ol{padding-left:1.4rem;margin:.4rem 0 1rem}.hinweis li{margin-bottom:.5rem}#tipp{margin-top:1.6rem}#tipp h2{margin-top:0}#tipp .knopf:last-child{margin-bottom:0}.codezeile{white-space:nowrap}.hinweis{background:var(--tile);border-radius:12px;padding:14px 16px}
 .wahl{display:flex;flex-wrap:wrap;gap:2px;background:var(--link);border:2px solid var(--link);border-radius:12px;overflow:hidden;margin-bottom:12px}.wahl button{flex:1 1 auto;min-width:min-content;border:0;background:var(--bg);min-height:54px;padding:4px 8px;font-weight:700;font-size:.95rem;color:var(--link);cursor:pointer}.wahl [aria-pressed=true]{background:var(--main);color:#fff}
 .feld{overflow:auto;height:min(58vh,620px);min-height:330px;border:2px solid var(--line);border-radius:12px;display:grid;background:var(--bg)}.feld svg{margin:auto;display:block}.feld g[role]{cursor:pointer}
 .zoom{display:flex;align-items:center;gap:8px;margin:10px 0}.zoom button{border:2px solid var(--line);border-radius:10px;background:none;min-height:54px;min-width:58px;font-weight:700;cursor:pointer;padding:4px 12px}.zoom button:last-child{flex:1}
@@ -193,6 +193,13 @@ const passt=()=>{const f=$('feld');return Math.min(1.1,f.clientWidth/bild.w,f.cl
 const male=anker=>{const f=$('feld');let vor=anker&&bild.ort(anker);const sx=f.scrollLeft,sy=f.scrollTop;f.innerHTML=baumsvg(bp());if(!z)z=Math.max(marke.length?.42:.68,passt());groesse();if(vor){const n=bild.ort(anker);f.scrollLeft=sx+(n[0]-vor[0])*z;f.scrollTop=sy+(n[1]-vor[1])*z}else mitte(bp().id)};
 const blattzu=()=>$('blatt')?.remove();
 const blatt=p=>{blattzu();const e=document.createElement('div');e.id='blatt';e.className='blatt';e.setAttribute('role','dialog');e.setAttribute('aria-label',name(p));e.innerHTML=`<div><p><b>${name(p)}</b><br>${p.id===ICH?'Das bist du.':satz(P[ICH],p).text}</p><button type="button" class="knopf" data-zu="person-${p.id}">Mehr über ${p.vn}</button>${p===bp()?'':`<button type="button" class="knopf hell" data-zu="baum-${p.id}">In die Mitte rücken</button>`}<button type="button" class="knopf hell" id="blattzu">Schließen</button></div>`;document.body.append(e);e.querySelector('button').focus({preventScroll:true})};
+/* Einmaliger Tipp auf dem Handy: Portal auf den Startbildschirm legen */
+let einbau=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();einbau=e;const t=$('tipp');if(t)t.outerHTML=tipp()});
+const apfel=/iPhone|iPad|iPod/.test(navigator.userAgent),handy=apfel||/Android/.test(navigator.userAgent);
+const tippweg=()=>{try{localStorage.setItem('tipp','1')}catch{}$('tipp')?.remove()};
+const tipp=()=>{try{if(!handy||navigator.standalone||matchMedia('(display-mode:standalone)').matches||localStorage.getItem('tipp'))return''}catch{return''}
+ const c=code.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ return`<section class="hinweis" id="tipp"><h2>Schneller wieder hier</h2><p>Leg dir das Familienportal als Symbol auf den Startbildschirm. Dann öffnest du es wie eine App.</p>${apfel?`<ol><li>Tippe auf das Teilen-Symbol, das Quadrat mit dem Pfeil nach oben. Siehst du es nicht, tippe zuerst auf die drei Punkte.</li><li>Wähle „Zum Home-Bildschirm“.</li><li>Tippe auf „Hinzufügen“.</li></ol><p>Beim ersten Öffnen über das Symbol brauchst du noch einmal deinen Code: <b class="codezeile">${c.slice(0,4)}-${c.slice(4)}</b></p>`:einbau?'<button type="button" class="knopf" id="einbauen">Symbol anlegen</button>':'<ol><li>Öffne das Menü deines Browsers, die drei Punkte oder drei Striche.</li><li>Wähle „Zum Startbildschirm hinzufügen“.</li></ol>'}<button type="button" class="knopf hell" id="tippweg">${einbau&&!apfel?'Nein, danke':'Verstanden'}</button></section>`};
 const melde=t=>{const o=$('ok');if(o)o.textContent=t};
 const sichern=(n,data,gut)=>{const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);melde(gut)};
 const pdf=async()=>{const s=baumsvg(bp(),1),{w,h}=bild,im=new Image;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await im.decode();const f=Math.min(2.5,5000/w,5000/h),c=document.createElement('canvas');c.width=w*f;c.height=h*f;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -212,6 +219,7 @@ const fuer=p=>`<p class="du">${p.id===ICH?'Für dich selbst':'Für '+name(p)}</p
 const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste Version zuerst. */
 const VERSIONEN=[
+[11,'17.12.2026','Auf dem Handy zeigt ein Tipp, wie du das Portal auf den Startbildschirm legst. Wer neu in der Familie eingetragen oder gerade 18 geworden ist, kann sich den Zugang sofort selbst holen.'],
 [10,'17.12.2026','Auf der Anmeldeseite steht jetzt, welche E-Mail-Adresse die richtige ist.'],
 [9,'17.12.2026','Den Zugang kann sich jetzt jeder selbst per E-Mail zuschicken lassen. Die Anmeldeseite ist dafür einfacher geworden.'],
 [8,'17.12.2026','Beschriftungen werden nicht mehr abgeschnitten, auch wenn auf dem Handy eine große Schrift eingestellt ist. Die Schrift ist überall etwas größer, der Knopf dafür entfällt.'],
@@ -246,7 +254,7 @@ const absenden=async()=>{const b=$('absenden'),tod=SENDEN.art==='tod';b.disabled
  if(x?.ok){SENDEN=null;$('seite').innerHTML=`<div class="schmal">${H(tod?'Danke für die Nachricht':'Danke, '+P[ICH].vn)}<p>${tod?'Wir tragen es in die Familiendaten ein.':'Deine Meldung ist angekommen. Sie wird geprüft und dann eingetragen. Das kann ein paar Tage dauern.'}</p><button type="button" class="knopf" data-zu="start">Zur Startseite</button>${tod?'':'<button type="button" class="knopf hell" data-zu="aendern">Noch etwas melden</button>'}</div>`;scrollTo(0,0);document.querySelector('h1').focus()}
  else{if(!b.isConnected)return;b.disabled=false;b.textContent='Ja, absenden';$('sfehler').textContent=x?.fehler==='code'?'Bitte melde dich neu an.':x?.satz||'Das hat nicht geklappt. Bitte versuche es gleich noch einmal.'}};
 const S={
-start:()=>`${H('Was möchtest du sehen?')}<div class="kacheln">${[['mitglieder','mitglieder','Mitglieder'],['baum-'+ICH,'baum','Stamm&shy;baum'],['verwandt','paar','Verwandt&shy;schaft'],['geburtstage','geburtstage','Geburts&shy;tage'],['karte','karte','Karte'],['aendern','stift','Daten ändern']].map(([z,i,t])=>`<button type="button" data-zu="${z}">${I(i)}${t}</button>`).join('')}</div>`,
+start:()=>`${H('Was möchtest du sehen?')}<div class="kacheln">${[['mitglieder','mitglieder','Mitglieder'],['baum-'+ICH,'baum','Stamm&shy;baum'],['verwandt','paar','Verwandt&shy;schaft'],['geburtstage','geburtstage','Geburts&shy;tage'],['karte','karte','Karte'],['aendern','stift','Daten ändern']].map(([z,i,t])=>`<button type="button" data-zu="${z}">${I(i)}${t}</button>`).join('')}</div>${tipp()}`,
 mitglieder:()=>`${H('Mitglieder')}<label for="suche">Name, Ort oder Stamm suchen</label><input id="suche" type="search" autocomplete="off" value="${q.replace(/[&"<>]/g,'')}"><div id="erg">${mlist()}</div>${vorstand?`<h2>Alle Mitglieder als Liste</h2><p>Nur für den Vorstand sichtbar. Mit Adressen, Telefonnummern und E-Mails. Die Datei öffnet sich mit Excel.</p><button type="button" class="knopf hell" id="csv">${I('lad')}Liste herunterladen (CSV)</button><p id="ok" role="status"></p>`:''}`,
 person:id=>{const p=P[id]||P[ICH],f=[];
  if(P[p.v])f.push([P[p.v],'Vater']);if(P[p.m])f.push([P[p.m],'Mutter']);if(P[p.pa])f.push([P[p.pa],P[p.pa].s==='w'?'Ehefrau':P[p.pa].s==='m'?'Ehemann':'Partner']);
@@ -276,10 +284,12 @@ let wegda=false;
 addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'start',b=stapel.at(-2)===h;if(b)stapel.pop();else if(h==='start')stapel=['start'];else stapel.push(h);baumq='';vq='';if(!wegda){offen=null;marke=[]}wegda=false;z=0;zeig(b);document.querySelector('h1').focus({preventScroll:true})});
 const ortwahl=o=>{ort=o;malkarte();$('oerg').innerHTML=olist();if(o.length&&innerWidth<900)$('oerg').scrollIntoView({block:'nearest'})};
 addEventListener('resize',()=>malkarte());
-document.addEventListener('click',e=>{const t=e.target.closest('[data-wer],[data-weranders],#absenden,#nochmal,[data-zu],[data-sicht],[data-naeher],[data-auf],[data-p],[data-modus],[data-z],[data-dran],[data-nimm],#blattzu,#pdf,#csv,#weg,#zur,#alleorte,#ab');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-wer],[data-weranders],#absenden,#nochmal,#einbauen,#tippweg,[data-zu],[data-sicht],[data-naeher],[data-auf],[data-p],[data-modus],[data-z],[data-dran],[data-nimm],#blattzu,#pdf,#csv,#weg,#zur,#alleorte,#ab');if(!t)return;
  if(t.dataset.wer){const[k,i]=t.dataset.wer.split(':');WER[k]=+i;document.querySelector(`[data-werfeld=${k}]`).outerHTML=werfeld(k);zeigPartner()}
  else if(t.dataset.weranders){const k=t.dataset.weranders;WER[k]=0;document.querySelector(`[data-werfeld=${k}]`).outerHTML=werfeld(k);zeigPartner();$('w_'+k).focus()}
  else if(t.id==='absenden')absenden();
+ else if(t.id==='tippweg')tippweg();
+ else if(t.id==='einbauen'){const e=einbau;einbau=null;tippweg();e?.prompt()}
  else if(t.id==='nochmal'){$('mpruef').hidden=true;$('meldung').hidden=false;scrollTo(0,0)}
  else if(t.dataset.zu)zu(t.dataset.zu);else if(t.dataset.sicht)ansicht(t.dataset.sicht);else if(t.dataset.naeher)naeher(+t.dataset.naeher);
  else if(t.id==='zur'){location.hash=stapel.at(-2)||'start'}
