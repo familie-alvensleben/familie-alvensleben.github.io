@@ -142,14 +142,14 @@ const zeigOrt=()=>{const c=ORT[ort[0]];if(!c)return ansicht('Deutschland');$('ka
 const olist=()=>Object.keys(ORT).sort((a,b)=>a.localeCompare(b,'de')).filter(o=>!ort.length||ort.includes(o)).map(o=>`<h2>${o}</h2>`+liste(mitglieder.filter(p=>p.ortname===o).map(p=>zeile(p,p.str||p.adr)))).join('')+(ort.length?'<p></p><button class="knopf hell" type="button" id="alleorte">Alle Orte zeigen</button>':'');
 // Alle Personen (nur mit dem Haken „Alles sehen“). Die Angaben der Nichtmitglieder bleiben nur im Arbeitsspeicher.
 let aq='',awas='Alle',azahl=50;
-const AWAS={Alle:()=>true,Mitglieder:p=>p.mit,Nichtmitglieder:p=>p.art===2&&!p.x?.ohne,Verstorbene:p=>p.tot,'Ohne Sterbedatum':p=>p.x?.ohne};
+const AWAS={Alle:()=>true,Mitglieder:p=>p.mit,Nichtmitglieder:p=>p.art===2,Verstorbene:p=>p.tot};
 const holeMehr=()=>{if(!darfAlles||MEHR||mehrStand==='laedt'||Date.now()-mehrZeit<1e4)return;mehrStand='laedt';const c=code,fertig=x=>{if(c!==code)return;
   if(x?.personen){MEHR={};PAARX=paareAus(x.paare||[]);for(const z of x.personen)MEHR[z[0]]=felder(z);for(const p of alle){p.x=MEHR[p.id];delete p.heu2}mehrStand=''}else{mehrStand='fehler';mehrZeit=Date.now()}
   const[h,i]=location.hash.slice(1).split('-');if(h==='alle'&&$('alleliste')){$('mehr').innerHTML=mehrText();$('alleliste').innerHTML=alist()}else if(h==='person'&&P[i]&&(MEHR||P[i].art===2)){pos[h+'-'+i]=scrollY;zeig(true)}};
  ruf('allePersonen',c).then(fertig,()=>fertig())};
 const mehrText=()=>MEHR?'':mehrStand==='fehler'?'Keine Verbindung. Bei Nichtmitgliedern siehst du deshalb nur den Namen.':'Angaben zu den Nichtmitgliedern werden geladen …';
 const alist=()=>{const w=esc(aq).toLowerCase().split(/\s+/).filter(Boolean),t=alle.filter(p=>{if(!AWAS[awas](p))return false;if(!w.length)return true;const a=p.x||p;p.heu2??=[p.heu,a.weitere,a.genannt,a.geborene,a.geb,a.gest,a.gort,a.ort,a.beruf,a.stamm].join(' ').toLowerCase();return w.every(y=>p.heu2.includes(y))});
- return t.length?`<p>${t.length.toLocaleString('de-DE')} ${t.length===1?'Person':'Personen, die Ältesten zuerst'}</p>`+liste(t.slice(0,azahl).map(p=>{const a=p.x||p;return zeile(p,[p.mit?'Mitglied':p.art===2&&(a.ohne?'Sterbedatum fehlt':'Kein Mitglied'),p.tot?jahre(p):jahr(a.geb)&&'geboren '+jahr(a.geb),p.tot?'':a.ort].filter(Boolean).join(', '))}))+(t.length>azahl?'<p></p><button type="button" class="knopf hell" id="amehr">Mehr zeigen</button>':''):'<p class="hinweis">Niemand gefunden.</p>'};
+ return t.length?`<p>${t.length.toLocaleString('de-DE')} ${t.length===1?'Person':'Personen, die Ältesten zuerst'}</p>`+liste(t.slice(0,azahl).map(p=>{const a=p.x||p;return zeile(p,[p.mit?'Mitglied':p.art===2&&'Kein Mitglied',p.tot?jahre(p):jahr(a.geb)&&'geboren '+jahr(a.geb),p.tot?'':a.ort].filter(Boolean).join(', '))}))+(t.length>azahl?'<p></p><button type="button" class="knopf hell" id="amehr">Mehr zeigen</button>':''):'<p class="hinweis">Niemand gefunden.</p>'};
 // Verwandtschaft
 const halb=(a,b)=>!!(a.v&&b.v&&a.v!==b.v||a.m&&b.m&&a.m!==b.m);   // nur wenn es feststeht, nicht bei fehlenden Angaben
 const ahnen=p=>{const m=new Map([[p.id,[p.id]]]);for(const[i,w]of m)for(const e of[P[i].v,P[i].m])if(P[e]&&!m.has(e))m.set(e,[...w,e]);return m};
@@ -286,6 +286,7 @@ const fuer=p=>`<p class="du">${p.id===ICH?'Für dich selbst':'Für '+name(p)}</p
 const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste Version zuerst. */
 const VERSIONEN=[
+[18,'17.12.2026','Kleine Vereinfachung an den Listen.'],
 [17,'17.12.2026','Mehrere Ehen stehen im Stammbaum jetzt auf einer geraden Linie, und die Kinder hängen gerade unter ihren Eltern.'],
 [16,'17.12.2026','Der Stammbaum zeigt zuerst nur Eltern, Ehen und Kinder, alles Weitere öffnet das Plus. Der Mann steht links, seine Ehen folgen rechts der Reihe nach.'],
 [15,'17.12.2026','Der Stammbaum ist bei mehreren Ehen übersichtlicher: Paare stehen direkt nebeneinander, und die Kinder hängen klar unter ihren Eltern.'],
