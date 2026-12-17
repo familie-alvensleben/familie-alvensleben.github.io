@@ -184,39 +184,51 @@ const kette=(A,B,b)=>{const auf=b.wa.map(i=>P[i]),ab=b.wb.map(i=>P[i]).reverse()
 const verg=()=>{let[A,B]=paar.map(i=>P[i]);if(A===B)return'<p class="hinweis">Bitte zwei verschiedene Personen wählen.</p>';if(B.id===ICH)[A,B]=[B,A];const r=satz(A,B);
  return`<div class="ergebnis"><b>${r.text}</b></div>${r.b?(A.id===ICH?kette(A,B,r.b):kette(A,B,r.b).replace('hängt ihr','hängen sie'))+`<button type="button" class="knopf hell" id="weg">${I('baum')}Im Stammbaum zeigen</button>`:''}`};
 // Stammbaum
-const W=168,HH=78,G=18,V=64;let modus='familie',offen=null,z=0,marke=[],feldpos=null,bild=null;
+const W=168,HH=78,G=32,V=74;let modus='familie',offen=null,z=0,marke=[],feldpos=null,bild=null;
 const tief=(p,f,max,gen)=>{const s=new Set([p.id]);let r=[p],zahl=1;for(let g=1;g<gen&&r.length;g++){const n=[];for(const x of r)for(const y of f(x))if(!s.has(y.id)&&zahl<max){zahl++;s.add(y.id);n.push(y)}r=n}return s};
 const eltern=p=>[P[p.v],P[p.m]].filter(Boolean);
 const oeffne=(p,m)=>({up:m==='nachfahren'?new Set:m==='vorfahren'?tief(p,eltern,40,4):new Set([p.id]),down:m==='vorfahren'?new Set:m==='nachfahren'?tief(p,kinder,45,4):new Set([p.id]),sib:new Set});
 const kurz=t=>t.length>20?t.slice(0,19).replace(/&[^;]*$/,'')+'…':t;
 const spanne=L=>{const m={};for(const n of L.n){const a=m[n.g]??=[1e9,-1e9];a[0]=Math.min(a[0],n.x-W/2);a[1]=Math.max(a[1],n.x+W/2)}return m};
 const schieb=(L,x)=>L.n.forEach(n=>n.x+=x);
-const dazu=(L,M,dir)=>{const a=spanne(L),b=spanne(M);let x=0;for(const g in b)if(a[g])x=dir>0?Math.max(x,a[g][1]+G-b[g][0]):Math.min(x,a[g][0]-G-b[g][1]);schieb(M,x);L.n.push(...M.n);L.e.push(...M.e)};
-/* Der heutige Partner steht rechts, frühere links. Jedes Kind hängt unter seinen Eltern; ist nur ein Elternteil bekannt, unter diesem allein. */
-const nachf=(p,g)=>{if(g>60)return{n:[{p,x:0,g}],e:[],get r(){return this.n[0]}};const a={p,x:0,g},L={n:[a],e:[],r:a},k=kinder(p),D=W+10,ps=modus==='vorfahren'?[]:partner(p),re=ps.pop(),
- b=[...ps.map((x,i)=>({p:x,x:(i-ps.length)*D,g})),...(re?[{p:re,x:D,g}]:[])];L.n.push(...b);
+const dazu=(L,M,dir,dicht)=>{const a=spanne(L),b=spanne(M);let x=0;for(const g in b)if(a[g])x=dir>0?Math.max(x,a[g][1]+(g==dicht?0:G)-b[g][0]):Math.min(x,a[g][0]-(g==dicht?0:G)-b[g][1]);schieb(M,x);L.n.push(...M.n);L.e.push(...M.e)};
+/* Wie in Anceslio: Paare stehen Kasten an Kasten, die Kinder hängen unten am Paar, jede Ehe hat ihre eigene Linienhöhe.
+   Bei mehreren Ehen steht die erste links, die weiteren rechts. Wer nicht direkt danebensteht, bekommt den Zusatz „mit …“.
+   Ist nur ein Elternteil bekannt, hängt das Kind unter diesem allein. */
+const ehezeile=(x,p,neben)=>[paarArt(x,p)%2?'frühere Ehe':'',neben?'':'mit '+p.vn].filter(Boolean).join(' ');
+const nachf=(p,g)=>{if(g>60)return{n:[{p,x:0,g}],e:[],get r(){return this.n[0]}};const a={p,x:0,g},L={n:[a],e:[],r:a},k=kinder(p),ps=modus==='vorfahren'?[]:partner(p);
+ const b=ps.map((x,i)=>{const o=ps.length>1?(i||-1):1;return{p:x,x:o*W,g,eh:ehezeile(x,p,Math.abs(o)===1)}});L.n.push(...b);
  const auf=k.length&&offen.down.has(p.id);if(k.length&&!auf)a.ab=1;
- const gr=[...b.filter(n=>n.x<0),null,...b.filter(n=>n.x>0)].map(n=>({n,k:auf?k.filter(c=>n?c.v===n.p.id||c.m===n.p.id:!b.some(o=>c.v===o.p.id||c.m===o.p.id)):[]}));
- const mk=gr.filter(x=>x.k.length);let K=null;for(const x of mk){x.r=x.k.map(c=>{const M=nachf(c,g+1);K?dazu(K,M,1):K=M;return M.r})}
- if(K){const m=mk.map(x=>!x.n?0:(x.n.x+(x.n.x<0?D/2:-D/2)))
- ,w=mk.flatMap(x=>x.r);schieb(K,(m[0]+m.at(-1))/2-(w[0].x+w.at(-1).x)/2);L.n.push(...K.n);L.e.push(...K.e)}
- gr.forEach(x=>{const i=mk.indexOf(x),d=i<0?0:(i-(mk.length-1)/2)*Math.min(12,48/mk.length);if(x.n)L.e.push({o:x.n.x<0?[x.n,a]:[a,x.n],k:x.r||[],fest:x.n.x<0?'l':'r',d});else if(x.r)L.e.push({o:[a],k:x.r,d})});return L};
+ const gr=[...b.filter(n=>n.x<0),null,...b.filter(n=>n.x>0)].map(n=>({n,o:n?(n.x<0?[n,a]:[a,n]):[a],q:n&&Math.abs(n.x)>W?n:null,k:auf?k.filter(c=>n?c.v===n.p.id||c.m===n.p.id:!b.some(o=>c.v===o.p.id||c.m===o.p.id)):[]})).filter(x=>x.k.length);
+ let K=null;for(const x of gr)x.r=x.k.map(c=>{const M=nachf(c,g+1);K?dazu(K,M,1):K=M;return M.r});
+ if(K){const m=gr.map(x=>x.q?x.q.x:x.n?x.n.x/2:0),w=gr.flatMap(x=>x.r);schieb(K,(m[0]+m.at(-1))/2-(w[0].x+w.at(-1).x)/2);L.n.push(...K.n);L.e.push(...K.e,...gr.map(x=>({o:x.o,q:x.q,k:x.r})))}
+ return L};
 const vorf=(p,L,dir)=>{const a=L.r,s=geschw(p),e=eltern(p);let reihe=[a],hg=[];
  if(s.length&&offen.up.has(p.id)){if(offen.sib.has(p.id)){const links=x=>dir?dir<0:halb(x,p)?!!p.v&&x.v===p.v:x.n<p.n,aussen=l=>[...l.filter(links).reverse(),...l.filter(x=>!links(x))];aussen(s.filter(x=>!halb(x,p))).forEach(x=>{const M=nachf(x,a.g),li=links(x);dazu(L,M,li?-1:1);reihe.push(M.r)});
   for(const x of aussen(s.filter(x=>halb(x,p)))){const v=p.v&&x.v===p.v,c=P[v?p.v:p.m],y=P[v?x.m:x.v],t=hg.find(h=>h.c===c&&h.y===y)||(hg.push({c,y,li:links(x),k:[]}),hg.at(-1)),M=nachf(x,a.g);dazu(L,M,t.li?-1:1);t.k.push(M.r)}}
   else a.seite=dir>0?1:-1}
  if(e.length&&!offen.up.has(p.id))a.auf=1;
  if(e.length&&offen.up.has(p.id)){const c=(Math.min(...reihe.map(n=>n.x))+Math.max(...reihe.map(n=>n.x)))/2,o=[];
- e.forEach((x,i)=>{const n={p:x,x:0,g:a.g-1},ri=i?1:-1,M=vorf(x,{n:[n],e:[],r:n},ri);schieb(M,(e.length<2?c:c+ri*(W+10)/2)-n.x);dazu(L,M,ri);o.push(n)});L.e.push({o,k:reihe});
- hg.forEach((h,i)=>{const c=o.find(n=>n.p===h.c),d=(i+1)*(i%2?-10:10);if(h.y&&!dir){const n={p:h.y,x:0,g:a.g-1};dazu(L,{n:[n],e:[]},h.li?-1:1);L.e.push({o:h.li?[n,c]:[c,n],k:h.k,fest:h.li?'l':'r',d})}else L.e.push({o:[c],k:h.k,d})})}
+ e.forEach((x,i)=>{const n={p:x,x:0,g:a.g-1},ri=i?1:-1,M=vorf(x,{n:[n],e:[],r:n},ri);schieb(M,(e.length<2?c:c+ri*W/2)-n.x);dazu(L,M,ri,i?a.g-1:null);o.push(n)});L.e.push({o,k:reihe});
+ hg.forEach(h=>{const c=o.find(n=>n.p===h.c);if(h.y&&!dir){const n={p:h.y,x:c.x,g:a.g-1};dazu(L,{n:[n],e:[]},h.li?-1:1,a.g-1);const neben=Math.abs(n.x-c.x)<W+2;n.eh=ehezeile(n.p,c.p,neben);L.e.push({o:h.li?[n,c]:[c,n],q:neben?null:n,k:h.k})}else L.e.push({o:[c],k:h.k})})}
  return L};
+/* Höhen der waagerechten Linien: überlappen sich welche derselben Reihe, gewinnt die Reihenfolge mit den wenigsten Kreuzungen. */
+const hoehen=le=>{const R={};for(const e of le)(R[e.g]??=[]).push(e);
+ for(const r of Object.values(R)){r.sort((a,b)=>a.lo-b.lo);let c=[],hi=-1e9;const fertig=()=>{const n=c.length;if(n<2){if(n)c[0].z=1;return}
+   const in_=(x,e)=>x>e.lo-1&&x<e.hi+1,kreuz=(o,u)=>(in_(u.x,o)?1:0)+o.xs.filter(x=>in_(x,u)).length;   // o liegt über u
+   let best=c,bk=1e9;const pr=(v,rest,k)=>{if(k>=bk)return;if(!rest.length){best=v;bk=k;return}rest.forEach((e,i)=>pr([...v,e],rest.filter((_,j)=>j!==i),k+v.reduce((s,o)=>s+kreuz(o,e),0)))};if(n<7)pr([],c,0);
+   best.forEach((e,i)=>e.h=1+Math.max(-1,...best.slice(0,i).filter(o=>o.lo<e.hi+12&&e.lo<o.hi+12).map(o=>o.h)));const z=1+Math.max(...best.map(e=>e.h));best.forEach(e=>e.z=z)};
+  for(const e of r){if(e.lo>hi+12){fertig();c=[];hi=-1e9}c.push(e);hi=Math.max(hi,e.hi)}fertig()}};
 const baumsvg=(p,druck)=>{offen??=oeffne(p,modus);const L=vorf(p,nachf(p,0),0),F=druck?{bg:'#fff',ink:'#1d1618',soft:'#5a4d50',line:'#9d8a8f',link:'#6d1a30'}:{bg:'var(--bg)',ink:'var(--ink)',soft:'var(--soft)',line:'var(--line)',link:'var(--link)'};
  const xs=L.n.map(n=>n.x),gs=L.n.map(n=>n.g),x0=Math.min(...xs)-W/2-28,g0=Math.min(...gs),w=Math.max(...xs)+W/2+28-x0,y=n=>(n.g-g0)*(HH+V)+42,h=(Math.max(...gs)-g0)*(HH+V)+HH+84;
- const li=L.e.map(({o,k,fest,d=0})=>{const[a,b]=o,ya=y(a);let s='',m=a.x,von=ya+HH;if(b){const l=a.x+W/2,r=b.x-W/2;s+=`M${l} ${ya+HH/2}H${r}`;const kx=k.length?(Math.min(...k.map(n=>n.x))+Math.max(...k.map(n=>n.x)))/2:0;m=fest==='l'?l+5:fest?r-5:Math.max(l+5,Math.min(r-5,kx));von=ya+HH/2}
-  if(k.length){const u=ya+HH+V/2+d,q=[m,...k.map(n=>n.x)];s+=`M${m} ${von}V${u}M${Math.min(...q)} ${u}H${Math.max(...q)}`+k.map(n=>`M${n.x} ${u}V${y(n)}`).join('')}return s}).join('');
+ const le=L.e.map(({o,q,k})=>{const[a,b]=o,ya=y(a),xs=k.map(n=>n.x),l=a.x+W/2,r=b?b.x-W/2:0;let x=a.x,von=ya+HH,s='';
+  if(q)x=q.x;else if(b&&r-l<3){x=(l+r)/2;von=ya+HH/2}else if(b){s=`M${l} ${ya+HH/2}H${r}`;x=Math.max(l+8,Math.min(r-8,(Math.min(...xs)+Math.max(...xs))/2));von=ya+HH/2}
+  return{s,x,von,ya,k,xs,g:a.g,lo:Math.min(x,...xs),hi:Math.max(x,...xs),h:0}});
+ hoehen(le);
+ const li=le.map(e=>{const u=e.ya+HH+(e.z>1?18+e.h*28/(e.z-1):32);return e.s+`M${e.x} ${e.von}V${u}M${e.lo} ${u}H${e.hi}`+e.k.map(n=>`M${n.x} ${u}V${y(n)}`).join('')}).join('');
  const plus=(n,x,yy,art,t)=>druck?'':`<g role="button" tabindex="0" data-auf="${art}" data-id="${n.p.id}" aria-label="${t} von ${n.p.vn} zeigen"><circle cx="${x}" cy="${yy}" r="28" fill="transparent"/><circle cx="${x}" cy="${yy}" r="17" fill="#fff" stroke="#6d1a30" stroke-width="3"/><path d="M${x-8} ${yy}h16M${x} ${yy-8}v16" stroke="#6d1a30" stroke-width="3.500"/></g>`;
- const box=L.n.map(n=>{const m=n.p===p,c=m?'#fff':F.ink,yy=y(n);return`<g ${druck?'':`role="button" tabindex="0" data-p="${n.p.id}"`}><rect x="${n.x-W/2}" y="${yy}" width="${W}" height="${HH}" rx="11" fill="${m?'#6d1a30':F.bg}" stroke="${m?'#6d1a30':marke.includes(n.p.id)?F.link:F.line}" stroke-width="${marke.includes(n.p.id)?6:2}"/><text x="${n.x}" y="${yy+26}" text-anchor="middle" font-size="19" fill="${c}"><tspan font-weight="700">${kurz(n.p.vn+(n.p.kose?" "+n.p.kose:"")+(n.p.zaehl?" "+n.p.zaehl:""))}</tspan><tspan x="${n.x}" dy="20" font-size="17">${kurz(n.p.nach)}</tspan><tspan x="${n.x}" dy="20" font-size="15" fill="${m?'#fff':F.soft}">${jahre(n.p)}</tspan></text></g>`}).join('');
- const mehr=L.n.map(n=>(n.auf?plus(n,n.x,y(n)-15,'up','Eltern'):'')+(n.ab?plus(n,n.x,y(n)+HH+15,'down','Kinder'):'')+(n.seite?plus(n,n.x+n.seite*W/2,y(n)+6,'sib','Geschwister'):'')).join('');
+ const box=L.n.map(n=>{const m=n.p===p,c=m?'#fff':F.ink,yy=y(n);return`<g ${druck?'':`role="button" tabindex="0" data-p="${n.p.id}"`}><rect x="${n.x-W/2}" y="${yy}" width="${W}" height="${HH}" rx="11" fill="${m?'#6d1a30':F.bg}" stroke="${m?'#6d1a30':marke.includes(n.p.id)?F.link:F.line}" stroke-width="${marke.includes(n.p.id)?6:2}"/><text x="${n.x}" y="${yy+26}" text-anchor="middle" font-size="19" fill="${c}"><tspan font-weight="700">${kurz(n.p.vn+(n.p.kose?" "+n.p.kose:"")+(n.p.zaehl?" "+n.p.zaehl:""))}</tspan><tspan x="${n.x}" dy="20" font-size="17">${kurz(n.p.nach)}</tspan><tspan x="${n.x}" dy="20" font-size="15" fill="${m?'#fff':F.soft}">${jahre(n.p)}</tspan></text>${n.eh?`<text x="${n.x-W/2+8}" y="${yy-7}" font-size="14" fill="${F.soft}">${n.eh}</text>`:''}</g>`}).join('');
+ const mehr=L.n.map(n=>(n.auf?plus(n,n.x,y(n)-15,'up','Eltern'):'')+(n.ab?plus(n,n.x,y(n)+HH+15,'down','Kinder'):'')+(n.seite?plus(n,n.x,y(n)-15,'sib','Geschwister'):'')).join('');
  bild={w,h,x0,ort:i=>{const n=L.n.find(n=>n.p.id===i);return n&&[n.x-x0,y(n)+HH/2]}};
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} 0 ${w} ${h}" width="${w}" height="${h}" font-family="Atkinson Hyperlegible,Verdana,sans-serif">${druck?`<rect x="${x0}" width="${w}" height="${h}" fill="#fff"/>`:''}<path d="${li}" fill="none" stroke="${F.line}" stroke-width="3"/>${box}${mehr}</svg>`};
 const bp=()=>P[+(location.hash.split('-')[1])]||P[ICH];
@@ -252,6 +264,7 @@ const fuer=p=>`<p class="du">${p.id===ICH?'Für dich selbst':'Für '+name(p)}</p
 const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste Version zuerst. */
 const VERSIONEN=[
+[15,'17.12.2026','Der Stammbaum ist bei mehreren Ehen übersichtlicher: Paare stehen direkt nebeneinander, und die Kinder hängen klar unter ihren Eltern.'],
 [14,'17.12.2026','Stammbaum und Familie zeigen jetzt auch frühere Ehen, und jedes Kind steht bei seinen Eltern. Genaue Angaben gibt es nur noch bei Mitgliedern und bei Verstorbenen, deren Sterbedatum bekannt ist.'],
 [13,'17.12.2026','Tippe bei einem Mitglied auf die Adresse: Die Karte zeigt dir den Ort und alle Mitglieder, die dort wohnen.'],
 [12,'17.12.2026','Einen eigenen Zugang gibt es jetzt schon ab 16 Jahren.'],
