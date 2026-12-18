@@ -319,6 +319,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[27,'18.12.2026','Bei den Listen gibt es das Feld „Mitglied (auch früher)“. So findest du auch verstorbene Mitglieder.','l'],
 [26,'18.12.2026','Der Stammbaum öffnet auf dem Handy größer und besser lesbar. Beim Abmelden fragt das Portal vorher nach.'],
 [25,'18.12.2026','','-'],
 [24,'18.12.2026','Auf der Seite „Mitglieder“ stehen ganz unten jetzt Zahlen zur Familie: nach Stamm, nach Alter und für jedes Jahr.','v'],
@@ -433,7 +434,7 @@ document.addEventListener('change',e=>{if(e.target.id==='zjahr'){zjahr=+e.target
    Ergebnis je Bedingung: 1 trifft zu, 0 nicht, .5 unklar (nur das Jahr oder gar kein Geburtsdatum bekannt). */
 const LF=[['stamm','Stamm','wahl'],['vn','Vorname','text'],['nach','Nachname','text'],['geborene','Geburtsname','text'],['weitere','Weitere Vornamen','text'],['genannt','Genannt','text'],['geschl','Geschlecht','wahl'],
  ['geb','Geburtsdatum','datum'],['alter','Alter heute','zahl'],['wird','Alter am Jahresende','zahl'],['voll18','18 geworden am','datum'],['wird18','Wird 18 am','datum'],['gort','Geburtsort','text'],['gest','Sterbedatum','datum'],['sort','Sterbeort','text'],
- ['stimm','Stimmrecht','ja'],['status','Status','wahl'],['lebend','Lebend','wahl'],['kreis','Personenkreis','wahl'],['str','Straße','text'],['plz','PLZ','text'],['ort','Ort','text'],['land','Land','wahl'],['tel','Telefon','text'],['mobil','Mobil','text'],['mail','E-Mail','text'],['web','Website','text'],
+ ['stimm','Stimmrecht','ja'],['status','Status','wahl'],['mitglied','Mitglied (auch früher)','ja'],['lebend','Lebend','wahl'],['kreis','Personenkreis','wahl'],['str','Straße','text'],['plz','PLZ','text'],['ort','Ort','text'],['land','Land','wahl'],['tel','Telefon','text'],['mobil','Mobil','text'],['mail','E-Mail','text'],['web','Website','text'],
  ['beruf','Beruf','text'],['titel','Akademischer Titel','text'],['hs','Standesamtliche Hochzeit','datum'],['hso','Ort standesamtlich','text'],['hk','Kirchliche Hochzeit','datum'],['hko','Ort kirchlich','text'],['stand','Zuletzt aktualisiert','datum'],['id','Personen-ID','zahl']];
 const LART=Object.fromEntries(LF.map(f=>[f[0],f])),LOP={text:['enthält','ist genau','ist leer','ist ausgefüllt'],wahl:['ist','ist nicht','ist leer','ist ausgefüllt'],ja:['ist'],datum:['seit','bis','ist leer','ist ausgefüllt'],zahl:['mindestens','höchstens','ist']};
 const ADR=['str','plz','ort','land'],NAM=['stamm','vn','nach'];
