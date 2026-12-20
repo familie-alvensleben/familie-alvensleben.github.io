@@ -450,7 +450,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
-[40,'20.12.2026','Für den Vorstand: Die Personenkarte eines Mitglieds zeigt, ob es Stimmrecht hat.','v'],
+[40,'20.12.2026','Für den Vorstand: Die Personenkarte eines Mitglieds zeigt, ob es Stimmrecht hat. Stimmrecht gilt ab dem 18. Geburtstag.','v'],
 [39,'20.12.2026','Bilder erscheinen schneller: Das Portal merkt sich Bilder auf deinem Gerät und lädt die Bilder deiner Familie schon vorab. Beim Abmelden werden sie gelöscht.'],
 [38,'20.12.2026','Nutzung (nur für den Besitzer): zuerst die 20 neuesten Besuche, mit „20 weitere zeigen“. Ein Tipp auf die Zahl der Besuche zeigt nur die Besuche dieser Person.'],
 [37,'20.12.2026','Die Leiste mit „Zurück“ und „Startseite“ bleibt jetzt immer oben stehen, auch wenn du in langen Listen nach unten scrollst.'],
@@ -564,7 +564,7 @@ let ZD=null,ZL=null,zstand='',zzeit=0,zjahr=0;
 const zalter=p=>{const a=alter(p);return a!==null?a:jahr(p.geb)?heute.getFullYear()-jahr(p.geb):null};
 const ZALT=[['Unter 20',0,19],['20 bis 39',20,39],['40 bis 59',40,59],['60 bis 79',60,79],['80 und älter',80,999]];
 /* Alle Gruppen an einer Stelle, damit die Zahl und die Liste dahinter immer zusammenpassen: Schlüssel -> [Titel, Personen] */
-const zgruppe=k=>{const[art,wert]=k.split('|'),st=new Set(ZD?.stimm||[]),f={alle:p=>1,stimm:p=>st.has(p.id),voll:p=>zalter(p)!==null&&zalter(p)>=18,jung:p=>zalter(p)!==null&&zalter(p)<18,ohne:p=>zalter(p)===null},t={alle:'Alle Mitglieder',stimm:'Stimmberechtigte',voll:'Volljährige',jung:'Unter 18',ohne:'Ohne Geburtsdatum'};
+const zgruppe=k=>{const[art,wert]=k.split('|'),st=new Set(ZD?.stimm||[]),f={alle:p=>1,stimm:p=>stimmHat(p),voll:p=>zalter(p)!==null&&zalter(p)>=18,jung:p=>zalter(p)!==null&&zalter(p)<18,ohne:p=>zalter(p)===null},t={alle:'Alle Mitglieder',stimm:'Stimmberechtigte',voll:'Volljährige',jung:'Unter 18',ohne:'Ohne Geburtsdatum'};
  if(art==='alter'){const[n,a,b]=ZALT[wert];return['Mitglieder: '+n,mitglieder.filter(p=>zalter(p)!==null&&zalter(p)>=a&&zalter(p)<=b)]}
  return[(wert&&art==='alle'?'Mitglieder':t[art])+(wert?', '+(wert==='Ohne Stamm'?wert:'Stamm '+wert):''),mitglieder.filter(p=>f[art](p)&&(!wert||p.stamm===wert))]};
 /* ---- Nutzung ---- Der Browser zählt, welche Seiten geöffnet werden und wie lange das Portal sichtbar und in Gebrauch ist
@@ -596,7 +596,7 @@ const nuseite=()=>{if(!ND)return nustand==='recht'?'<p class="fehler">Diese Seit
  <h2>Welche Seiten werden genutzt?</h2>${D.seiten.length?`<p>Wie viele Besuche die Seite mindestens einmal geöffnet haben.</p><div class="zbalken">${D.seiten.map(([n,z])=>`<button type="button" disabled><span>${esc(n)}</span><i><u style="width:${z/mx*100}%"></u></i><b>${z}</b></button>`).join('')}</div>`:'<p>Noch keine.</p>'}
  <h2>Handy oder PC?</h2>${gs?`<p>${g.map(([n,z])=>`${esc(n)}: <b>${Math.round(z/gs*100)} %</b>`).join(', ')} der Besuche.</p>`:'<p>Noch keine Angaben.</p>'}
  <p class="hinweis">Gezählt wird, seit es diese Seite gibt (20.12.2026). Ältere Anmeldungen stehen nur unter „Zuletzt“.</p>`};
-const stimmText=id=>ZD?.stimm?(ZD.stimm.includes(id)?'Ja':'Nein'):'wird geladen …';const zhole=async()=>{if(zstand==='laedt'||ZD&&Date.now()-zzeit<3e5)return;zstand='laedt';const c=code;let x;try{x=await ruf('zahlen',code)}catch{}if(c!==code)return;zstand=x?.jahre?'':x?.fehler==='recht'?'recht':'fehler';if(x?.jahre){ZD=x;zzeit=Date.now()}const pe=$('pstimm');if(pe)pe.textContent=stimmText(+pe.dataset.id);if($('zseite'))$('zseite').innerHTML=zseite()};
+const stimmHat=p=>!!ZD?.stimm?.includes(p.id)&&!(zalter(p)!==null&&zalter(p)<18),stimmText=id=>ZD?.stimm?(stimmHat(P[id])?'Ja':'Nein'+(ZD.stimm.includes(id)?' (noch keine 18)':'')):'wird geladen …';const zhole=async()=>{if(zstand==='laedt'||ZD&&Date.now()-zzeit<3e5)return;zstand='laedt';const c=code;let x;try{x=await ruf('zahlen',code)}catch{}if(c!==code)return;zstand=x?.jahre?'':x?.fehler==='recht'?'recht':'fehler';if(x?.jahre){ZD=x;zzeit=Date.now()}const pe=$('pstimm');if(pe)pe.textContent=stimmText(+pe.dataset.id);if($('zseite'))$('zseite').innerHTML=zseite()};
 const zanzahl=k=>zgruppe(k)[1].length,zknopf=(k,n)=>`<button type="button" data-zg="${k}" aria-label="${zgruppe(k)[0]}: ${n}, Personen zeigen"${n?'':' disabled'}>${n}</button>`;
 const zereig=()=>{const l=ZD.jahre.filter(e=>+jahr(e[1])===zjahr),am=t=>{const x=d(t);return x?x.toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'nur das Jahr bekannt'};
  return[['g','Geburten'],['h','Hochzeiten'],['t','Todesfälle']].map(([a,t])=>{const x=l.filter(e=>e[0]===a&&P[e[2]]);return`<h3>${t}: ${x.length}</h3>`+(x.length?liste(x.map(e=>a==='h'&&P[e[3]]?`<li><button type="button" data-zu="person-${P[e[2]].mit?e[2]:e[3]}"><span><b>${name(P[e[2]])} und ${name(P[e[3]])}</b><small>${am(e[1])}</small></span></button></li>`:zeile(P[e[2]],[am(e[1]),a==='g'?kennt(P[e[2]]):jahr(P[e[2]].geb)&&'geboren '+jahr(P[e[2]].geb)].filter(Boolean).join(', ')))):'<p>Keine eingetragen.</p>')}).join('')};
