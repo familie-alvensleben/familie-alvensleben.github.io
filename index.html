@@ -19,6 +19,8 @@ button,a{-webkit-tap-highlight-color:transparent}
 header{background:var(--main);color:#fff}header>div,main,footer{max-width:780px;margin:auto;padding-inline:16px}
 main{padding-block:1.3rem 2rem}
 .nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding-block:10px}
+#kopf:has(.nav){position:sticky;top:0;z-index:4;box-shadow:0 2px 8px #0004}html{scroll-padding-top:calc(var(--kopfh,0px) + 8px)}
+@media(max-width:600px){.nav{padding-block:7px}.nav button{min-height:46px}}
 .nav button{background:#fff;color:#6d1a30;border:0;border-radius:10px;min-height:52px;padding:6px 16px;font-weight:700;cursor:pointer}
 .kopf{display:flex;align-items:end;justify-content:space-between;min-height:128px;padding-top:16px}.kopf p{margin:0 0 20px;font-weight:700;font-size:1.4rem;line-height:1.15}.kopf{align-items:center;min-height:136px;padding-block:12px}.kopf p{margin:0}.kopf{gap:10px}.kopf p{flex:0 20 auto;min-width:min-content}.kopf img{flex:0 1 95px;width:95px;min-width:40px;height:auto;display:block}
 /* Felder richten sich nach ihrem Text: Handys vergrößern nur die Schrift, nicht die Abstände */
@@ -45,7 +47,7 @@ dl{margin:0 0 1.2rem}dt{color:var(--soft);font-size:.9rem}dd{margin:0 0 .7rem;fo
 .zoom{display:flex;align-items:center;gap:8px;margin:10px 0}.zoom button{border:2px solid var(--line);border-radius:10px;background:none;min-height:54px;min-width:58px;font-weight:700;cursor:pointer;padding:4px 12px}.zoom button:last-child{flex:1}
 .blatt{position:fixed;inset:auto 0 0;background:var(--bg);border-top:4px solid var(--main);padding:14px 16px 6px;box-shadow:0 -6px 24px #0005;z-index:2}.blatt>div{max-width:748px;margin:auto}.blatt p{margin:0 0 12px}.blatt .knopf{margin-bottom:8px}
 .zwei{display:grid;gap:10px;margin-bottom:14px}.zwei button{border:2px solid var(--line);border-radius:12px;background:none;min-height:70px;padding:8px 14px;text-align:left;cursor:pointer}.zwei button[aria-pressed=true]{border:4px solid var(--link)}.zwei b{display:block}.zwei small{color:var(--soft);font-size:.9rem}
-.gruppe{display:flex;justify-content:space-between;font-size:1rem;color:var(--soft);margin:1.2rem 0 .4rem}.gruppe:first-child{margin-top:0}.gruppe span{font-weight:400}.liste small+small{display:block}.mehr summary{min-height:56px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--link);border:2px solid var(--link);border-radius:12px;margin:12px 0;cursor:pointer;list-style:none}.mehr summary::-webkit-details-marker{display:none}.mehr[open] summary{display:none}.liste.stamm{border-top:0}.stammkopf{position:sticky;top:0;z-index:1;background:var(--main);color:#fff;border-radius:10px;padding:10px 14px;margin:1.4rem 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.stammkopf span{font-weight:400}
+.gruppe{display:flex;justify-content:space-between;font-size:1rem;color:var(--soft);margin:1.2rem 0 .4rem}.gruppe:first-child{margin-top:0}.gruppe span{font-weight:400}.liste small+small{display:block}.mehr summary{min-height:56px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--link);border:2px solid var(--link);border-radius:12px;margin:12px 0;cursor:pointer;list-style:none}.mehr summary::-webkit-details-marker{display:none}.mehr[open] summary{display:none}.liste.stamm{border-top:0}.stammkopf{position:sticky;top:var(--kopfh,0px);z-index:1;background:var(--main);color:#fff;border-radius:10px;padding:10px 14px;margin:1.4rem 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.stammkopf span{font-weight:400}
 .warte{font-weight:700}.fehler{color:light-dark(#a1001f,#ffb3c4);font-weight:700;margin:0 0 12px}.fehler:empty{display:none}
 .arten{display:grid;gap:12px}.arten .knopf{justify-content:flex-start;margin:0;min-height:72px;text-align:left;padding-inline:20px}
 fieldset{border:0;padding:0;margin:0 0 1rem}legend{font-weight:700;padding:0;margin-bottom:6px}.datum{display:grid;grid-template-columns:4fr 4fr 5fr;gap:10px;max-width:17rem}.datum input{padding-inline:10px}.datum label{font-weight:400;font-size:.9rem;margin:0}.datum input{margin:0}
@@ -77,7 +79,7 @@ textarea{width:100%;font:inherit;min-height:130px;padding:10px;border:2px solid 
 @media(min-width:900px){header>div,main,footer{max-width:1120px;padding-inline:28px}main{padding-block:2rem 3rem}h1{font-size:2.1rem}
 .kacheln{gap:20px}.kacheln button{min-height:170px;font-size:1.15rem}.kacheln svg{width:60px;height:60px}
 .liste.stamm,.zwei-spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.monate{columns:2;column-gap:36px}.monate section{break-inside:avoid}.monate h2{margin-top:0}.monate section{padding-bottom:1.6rem}
-.spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}.spalten>div>h2:first-child{margin-top:0}.kartenfeld{position:sticky;top:16px}
+.spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}.spalten>div>h2:first-child{margin-top:0}.kartenfeld{position:sticky;top:calc(var(--kopfh,0px) + 16px)}
 body:has(#karte) :is(header>div,main,footer){max-width:1480px}.kartenspalten{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.karte{height:min(66vh,760px);aspect-ratio:auto}
 .schmal{max-width:620px}.feld{height:min(66vh,760px)}.zoom,.wahl{max-width:620px}#pdf,#csv,#bsuche,#suche{max-width:620px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -336,6 +338,7 @@ const bildZeigen=id=>{const pl=document.querySelector(`[data-bildplatz="${id}"]`
  if(BILD?.has(id)&&!BILDDAT[id])ruf('bild',{code,id}).then(x=>{if(x?.bild){BILDDAT[id]=x.bild;const i=document.querySelector(`img[data-bild="${id}"]`);if(i)i.src=x.bild}},()=>{})};
 const bildVerkleinern=async f=>{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),m=600,s=Math.min(1,m/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
  let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>380000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}return u};
+new ResizeObserver(()=>{const k=$('kopf');document.documentElement.style.setProperty('--kopfh',(k?.querySelector('.nav')?k.offsetHeight:0)+'px')}).observe(document.getElementById('kopf'));
 const nachObenPruef=()=>{const k=$('nachoben');if(k)k.hidden=scrollY<innerHeight*1.2};addEventListener('scroll',nachObenPruef,{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest?.('#nachoben'))scrollTo({top:0,behavior:'smooth'})});
 let BILDNEU=null,ZUS=null;
@@ -438,6 +441,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[37,'20.12.2026','Die Leiste mit „Zurück“ und „Startseite“ bleibt jetzt immer oben stehen, auch wenn du in langen Listen nach unten scrollst.'],
 [36,'20.12.2026','Bilder: Nach der Auswahl schiebst du das Bild so, dass das Gesicht im Kreis ist. Am Handy steht der Name jetzt unter dem Bild. Auf langen Seiten bringt dich der Knopf „Nach oben“ schnell zurück.'],
 [35,'20.12.2026','Bilder: Du kannst für dich, deinen Ehepartner, deine Kinder und deine Eltern ein Bild hinterlegen. Es erscheint oben auf der Personenkarte. Ein Tipp auf das Bild macht es größer.'],
 [34,'20.12.2026','Die Geburtstagsliste nennt jetzt auch den Stamm. Drucken: Die Geburtstagsliste des Jahres, jede Personenkarte und auf deiner eigenen Karte „Meine Familie“ (Eltern, Geschwister, Ehepartner, Kinder und Enkel mit Adressen und Geburtstagen).'],
