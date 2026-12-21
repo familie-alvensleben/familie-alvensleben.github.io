@@ -334,7 +334,7 @@ const gebSetz=an=>{try{an?localStorage.removeItem('gebstart'):localStorage.setIt
 const TAGE=['So.','Mo.','Di.','Mi.','Do.','Fr.','Sa.'],TAGL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const gebkasten=()=>{if(!gebAn())return'';const w=mitglieder.filter(p=>d(p.geb)&&!p.tot).map(p=>[p,naechster(p)]).filter(([,n])=>(n-heute)/864e5<7).sort((a,b)=>a[1]-b[1]);if(!w.length)return'';
  const mehr=w.length>3?w.length-3:0;return`<div class="gebk" id="gebk"><h2>Diese Woche haben Geburtstag</h2><ul>${w.slice(0,3).map(([p,n])=>{const t=Math.round((n-heute)/864e5),j=n.getFullYear()-d(p.geb).getFullYear(),rund=j>=10&&j%10===0;
-  return`<li${rund?' class="rund"':''}><button type="button" data-zu="person-${p.id}"><b>${name(p)}</b> <span>${t===0?'heute':t===1?'morgen':'am '+TAGL[n.getDay()]}${rund?`, wird ${j}`:''}</span></button></li>`}).join('')}</ul><div class="kleinknoepfe">${mehr?`<button type="button" class="knopf hell klein" data-zu="geburtstage">Alle ${w.length} ansehen</button>`:''}<button type="button" class="knopf hell klein" id="gebaus">Hier nicht mehr zeigen</button></div></div>`};
+  return`<li${rund?' class="rund"':''}><button type="button" data-zu="person-${p.id}"><b>${name(p)}</b> <span>${t===0?'heute':t===1?'morgen':'am '+TAGL[n.getDay()]}${rund?`, wird ${j}`:''}${p.stamm?`, Stamm ${p.stamm}`:''}</span></button></li>`}).join('')}</ul><div class="kleinknoepfe">${mehr?`<button type="button" class="knopf hell klein" data-zu="geburtstage">Alle ${w.length} ansehen</button>`:''}<button type="button" class="knopf hell klein" id="gebaus">Hier nicht mehr zeigen</button></div></div>`};
 /* Startseite: eigene Meldungen der letzten Wochen mit Stand */
 let MELD=null,meldZeit=0,meldLaeuft=false;
 /* Bilder je Person: Liste der Personen mit Bild, Bilder selbst werden einzeln geholt und gemerkt */
@@ -458,6 +458,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[55,'21.12.2026','Startseite: Bei den Geburtstagen der Woche steht auch der Stamm.'],
 [54,'21.12.2026','Zahlen: Im Familienjahr steht bei jeder Person der Stamm.','v'],
 [53,'21.12.2026','Am Handy wird die Leiste mit „Zurück“ und „Startseite“ beim Scrollen nicht mehr oben abgeschnitten.'],
 [52,'21.12.2026','Die Personenkarte ist aufgeräumt: Am Handy steht die Familie vor den Knöpfen, „Im Stammbaum zeigen“ direkt unter der Familie, und es gibt nur noch einen Knopf „Drucken“.'],
