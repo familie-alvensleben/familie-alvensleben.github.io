@@ -81,7 +81,7 @@ textarea{width:100%;font:inherit;min-height:130px;padding:10px;border:2px solid 
 @media(min-width:900px){header>div,main,footer{max-width:1120px;padding-inline:28px}main{padding-block:2rem 3rem}h1{font-size:2.1rem}
 .kacheln{gap:20px}.kacheln button{min-height:170px;font-size:1.15rem}.kacheln svg{width:60px;height:60px}
 .liste.stamm,.zwei-spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.monate{columns:2;column-gap:36px}.monate section{break-inside:avoid}.monate h2{margin-top:0}.monate section{padding-bottom:1.6rem}
-.spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}.spalten>div>h2:first-child{margin-top:0}.pkarte{grid-template-areas:'a f' 'b f'}.pkarte>.pa{grid-area:a}.pkarte>.pf{grid-area:f}.pkarte>.pb{grid-area:b}.kartenfeld{position:sticky;top:calc(var(--kopfh,0px) + 16px)}
+.spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}.spalten>div>h2:first-child{margin-top:0}.pkarte{grid-template-areas:'a f' 'b f';grid-template-rows:auto 1fr}.pkarte>.pb{align-self:start}.pkarte>.pa{grid-area:a}.pkarte>.pf{grid-area:f}.pkarte>.pb{grid-area:b}.kartenfeld{position:sticky;top:calc(var(--kopfh,0px) + 16px)}
 body:has(#karte) :is(header>div,main,footer){max-width:1480px}.kartenspalten{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.karte{height:min(66vh,760px);aspect-ratio:auto}
 .schmal{max-width:620px}.feld{height:min(66vh,760px)}.zoom,.wahl{max-width:620px}#pdf,#bsuche,#suche{max-width:620px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -1135,6 +1135,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[60,'23.12.2026','Personenkarte am PC: Die Knöpfe stehen direkt unter den Angaben, auch wenn die Familie daneben lang ist.'],
 [59,'23.12.2026','Nutzung: Schalter „Ohne mich / Alle“, eine Zeile, wie viele schon im Portal waren, und eine kürzere Liste der Seiten. Anmeldungen ohne fertig geladene Seite stehen als „Nur angemeldet“.','b'],
 [58,'23.12.2026','Die Karte zeigt jetzt Straßen und Orte von OpenStreetMap. Eine Zahl im Punkt heißt: So viele Mitglieder wohnen dort. Beim Hineinzoomen teilen sich die Punkte auf, bis jedes Haus einzeln zu sehen ist.'],
 [57,'23.12.2026','„Im Stammbaum zeigen“ öffnet immer den Stammbaum der gewählten Person. Bei entfernten Verwandten zeigt der neue Knopf „Verbindung zu mir zeigen“, wie ihr über den gemeinsamen Vorfahren verwandt seid.'],
