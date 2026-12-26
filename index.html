@@ -775,7 +775,7 @@ const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geboren
 const roem=n=>{n=+n;if(!(n>0&&n<400&&n%1===0))return'';let s='';for(const[w,z]of[[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=w){s+=z;n-=w}return s+'.'};
 // Gezählt wird wie im Familienbuch nur der Name vor der Zahl („Udo Carl Ferdinand“ mit 3 = „Udo III.“); diese Doppelnamen der Familie zählen als Ganzes.
 // Gleiche Liste wie ZAEHL_DOPPEL in der Stammdaten-Werkstatt (lib/kern.js). „*“: danach dürfen weitere Vornamen stehen, die nicht zählen. „+“: ebenso, und der Doppelname steht auch ohne Zahl da. Andere Familien: alle Vornamen.
-const DOPPEL=['gebhard johann','gebhard august','joachim werner','valentin joachim','johann friedrich','johann friedrich karl','johann august*','johann karl','karl august','friedrich august','friedrich wilhelm','friedrich johann','friedrich ferdinand kuno','busso dietrich','georg dietrich','georg hermann','ludolf georg','ludolf hermann','levin ludolf','werner alvo','wilmann wilhelm hermann','reimar constantin+'];
+const DOPPEL=['gebhard johann','gebhard august','joachim werner','valentin joachim','johann friedrich','johann friedrich karl','johann august*','johann karl','karl august','friedrich august','friedrich wilhelm','friedrich johann','friedrich ferdinand kuno','busso dietrich','georg dietrich','georg hermann','ludolf georg','ludolf hermann','levin ludolf','werner alvo','wilmann wilhelm hermann','reimar constantin+','hugo vivigens+'];
 const ohneZahl=p=>/alvensleben/i.test(p.nn)&&DOPPEL.some(e=>e.endsWith('+')&&(p.vn+' '+p.weitere+' ').toLowerCase().startsWith(e.slice(0,-1)+' '));
 const gezaehlt=(vn,weitere,nn)=>{if(!weitere||/\d/.test(weitere))return vn;const a=vn+' '+weitere;if(!/alvensleben/i.test(nn))return a;
  const n=a.toLowerCase().replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/\bcarl\b/g,'karl');
@@ -1146,6 +1146,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[66,'26.12.2026','Ein weiterer Doppelname aus dem Familienbuch steht ohne Zahl.','-'],
 [65,'26.12.2026','Doppelnamen aus dem Familienbuch können auch ohne Zahl stehen.','-'],
 [64,'26.12.2026','Die Zählung gleichnamiger Personen, zum Beispiel „Udo III.“, steht nur bei Verstorbenen.','-'],
 [63,'26.12.2026','Die Zählung gleichnamiger Vorfahren folgt jetzt dem Familienbuch: Vor der Zahl steht nur der Name, der gezählt wird, zum Beispiel „Udo III.“ oder „Gebhard Johann VI.“.'],
