@@ -774,11 +774,12 @@ const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geboren
 /* Wer eine Zählung hat, steht mit allen Vornamen und römischer Zahl da („Gebhard Johann VI.“), genau wie in der Werkstatt. */
 const roem=n=>{n=+n;if(!(n>0&&n<400&&n%1===0))return'';let s='';for(const[w,z]of[[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=w){s+=z;n-=w}return s+'.'};
 // Gezählt wird wie im Familienbuch nur der Name vor der Zahl („Udo Carl Ferdinand“ mit 3 = „Udo III.“); diese Doppelnamen der Familie zählen als Ganzes.
-// Gleiche Liste wie ZAEHL_DOPPEL in der Stammdaten-Werkstatt (lib/kern.js). „*“: danach dürfen weitere Vornamen stehen, die nicht zählen. Andere Familien: alle Vornamen.
-const DOPPEL=['gebhard johann','gebhard august','joachim werner','valentin joachim','johann friedrich','johann friedrich karl','johann august*','johann karl','karl august','friedrich august','friedrich wilhelm','friedrich johann','friedrich ferdinand kuno','busso dietrich','georg dietrich','georg hermann','ludolf georg','ludolf hermann','levin ludolf','werner alvo','wilmann wilhelm hermann'];
+// Gleiche Liste wie ZAEHL_DOPPEL in der Stammdaten-Werkstatt (lib/kern.js). „*“: danach dürfen weitere Vornamen stehen, die nicht zählen. „+“: ebenso, und der Doppelname steht auch ohne Zahl da. Andere Familien: alle Vornamen.
+const DOPPEL=['gebhard johann','gebhard august','joachim werner','valentin joachim','johann friedrich','johann friedrich karl','johann august*','johann karl','karl august','friedrich august','friedrich wilhelm','friedrich johann','friedrich ferdinand kuno','busso dietrich','georg dietrich','georg hermann','ludolf georg','ludolf hermann','levin ludolf','werner alvo','wilmann wilhelm hermann','reimar constantin+'];
+const ohneZahl=p=>/alvensleben/i.test(p.nn)&&DOPPEL.some(e=>e.endsWith('+')&&(p.vn+' '+p.weitere+' ').toLowerCase().startsWith(e.slice(0,-1)+' '));
 const gezaehlt=(vn,weitere,nn)=>{if(!weitere||/\d/.test(weitere))return vn;const a=vn+' '+weitere;if(!/alvensleben/i.test(nn))return a;
  const n=a.toLowerCase().replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/\bcarl\b/g,'karl');
- for(const e of DOPPEL){const d=e.replace('*','');if(n===d)return a;if(d!==e&&n.startsWith(d+' '))return a.split(/\s+/).slice(0,d.split(' ').length).join(' ')}return vn};
+ for(const e of DOPPEL){const d=e.replace(/[*+]$/,'');if(n===d)return a;if(d!==e&&n.startsWith(d+' '))return a.split(/\s+/).slice(0,d.split(' ').length).join(' ')}return vn};
 const felder=z=>{const p={};F.forEach((k,i)=>{const x=z[i]??'';p[k]=typeof x==='string'?esc(x):x});p.adr=[p.str,[p.plz,p.ort].filter(Boolean).join(' '),/^deutschland$/i.test(p.land)?'':p.land].filter(Boolean).join(', ');return p};
 // Paare: je Person alle Partner, älteste zuerst. Art 0 Ehe, 1 frühere Ehe, 2 Partnerschaft, 3 frühere Partnerschaft, 4 nur gemeinsame Kinder
 let PAARE={},PAARX=null;
@@ -789,7 +790,7 @@ const paarArt=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)||(PAARX?.[a.id]||[]
 const partner=(p,m=PAARE)=>{const l=(m[p.id]||[]).map(x=>P[x[0]]),i=l.findIndex(x=>x.id===p.pa);if(i>=0)l.push(...l.splice(i,1));return l};   // der heutige zuletzt
 const fuellen=D=>{
  P={};KIND={};alle=D.personen.map((z,n)=>{const p=felder(z);p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
-  const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.zahl=p.tot&&p.zaehl&&(roem(p.zaehl)||(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'))||'';p.rufv=p.zahl?gezaehlt(p.vn,p.weitere,p.nn):p.vn;
+  const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.zahl=p.tot&&p.zaehl&&(roem(p.zaehl)||(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'))||'';p.rufv=p.zahl||ohneZahl(p)?gezaehlt(p.vn,p.weitere,p.nn):p.vn;
   p.voll=[p.rufv,p.kose,p.zahl,bei&&p.genannt,p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');p.nach=[p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');   // d'Overschie ohne Lücke
   
   if(p.mit&&!p.stamm)p.stamm='Ohne Stamm';p.ortname=ohnePlz(p.ort);
@@ -1145,6 +1146,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[65,'26.12.2026','Doppelnamen aus dem Familienbuch können auch ohne Zahl stehen.','-'],
 [64,'26.12.2026','Die Zählung gleichnamiger Personen, zum Beispiel „Udo III.“, steht nur bei Verstorbenen.','-'],
 [63,'26.12.2026','Die Zählung gleichnamiger Vorfahren folgt jetzt dem Familienbuch: Vor der Zahl steht nur der Name, der gezählt wird, zum Beispiel „Udo III.“ oder „Gebhard Johann VI.“.'],
 [62,'26.12.2026','Vorfahren mit Zählung stehen jetzt mit allen Vornamen und römischer Zahl da, zum Beispiel „Gebhard VI.“ und „Gebhard Johann VI.“. So sind gleichnamige Personen leichter zu unterscheiden.'],
