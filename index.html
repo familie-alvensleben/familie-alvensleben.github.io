@@ -770,6 +770,8 @@ const STAEMME=['Polvitz','Rogätz','Rodehlen','Neugattersleben','Calbe','Gohlis/
 const rang=s=>{const n=STAEMME.indexOf(s);return n<0?(s==='Ohne Stamm'?99:98):n};
 const merc=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360));
 const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geborene','geb','gest','weitere','gort','beruf','titel','stamm','str','plz','ort','land','tel','mobil','mail','web','status','ohne','sort','stand'];
+/* Wer eine Zählung hat, steht mit allen Vornamen und römischer Zahl da („Gebhard Johann VI.“), genau wie in der Werkstatt. */
+const roem=n=>{n=+n;if(!(n>0&&n<400&&n%1===0))return'';let s='';for(const[w,z]of[[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=w){s+=z;n-=w}return s+'.'};
 const felder=z=>{const p={};F.forEach((k,i)=>{const x=z[i]??'';p[k]=typeof x==='string'?esc(x):x});p.adr=[p.str,[p.plz,p.ort].filter(Boolean).join(' '),/^deutschland$/i.test(p.land)?'':p.land].filter(Boolean).join(', ');return p};
 // Paare: je Person alle Partner, älteste zuerst. Art 0 Ehe, 1 frühere Ehe, 2 Partnerschaft, 3 frühere Partnerschaft, 4 nur gemeinsame Kinder
 let PAARE={},PAARX=null;
@@ -780,7 +782,8 @@ const paarArt=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)||(PAARX?.[a.id]||[]
 const partner=(p,m=PAARE)=>{const l=(m[p.id]||[]).map(x=>P[x[0]]),i=l.findIndex(x=>x.id===p.pa);if(i>=0)l.push(...l.splice(i,1));return l};   // der heutige zuletzt
 const fuellen=D=>{
  P={};KIND={};alle=D.personen.map((z,n)=>{const p=felder(z);p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
-  const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.voll=[p.vn,p.kose,p.zaehl&&(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'),bei&&p.genannt,p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');p.nach=[p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');   // d'Overschie ohne Lücke
+  const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.zahl=p.zaehl&&(roem(p.zaehl)||(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'));p.rufv=p.zahl&&p.weitere&&!/\d/.test(p.weitere)?p.vn+' '+p.weitere:p.vn;
+  p.voll=[p.rufv,p.kose,p.zahl,bei&&p.genannt,p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');p.nach=[p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');   // d'Overschie ohne Lücke
   
   if(p.mit&&!p.stamm)p.stamm='Ohne Stamm';p.ortname=ohnePlz(p.ort);
   p.heu=[p.voll,p.weitere,p.genannt,p.geborene,p.geb,p.ort,p.stamm].join(' ').toLowerCase();return P[p.id]=p});
@@ -927,7 +930,7 @@ const passend=(t,g,fett)=>PASST[t+g]??=(()=>{const w=klar(t).trim().split(/(?<=-
  let best=null;for(let n=1;n<=Math.min(3,w.length);n++){const r=teile(0,n);if(!best||r.m<best.m*.95)best=r;if(best.m*.9<=PLATZ)break}
  const f=Math.max(.7,Math.min(1,PLATZ/best.m)),gr=Math.floor(g*f*10)/10;
  return best.z.map(x=>{if(breit(x,gr,fett)>PLATZ+1){while(x.length>2&&breit(x+'…',gr,fett)>PLATZ)x=x.slice(0,-1);x+='…'}return{t:esc(x),g:gr,b:breit(x,gr,fett),fett}})})();
-const zeilen=p=>[...passend(p.vn+(p.kose?' '+p.kose:'')+(p.zaehl?' '+p.zaehl:''),19,1),...(p.nach?passend(p.nach,17,0):[]),...(jahre(p)?passend(jahre(p),15,0).map(z=>({...z,leise:1})):[])];
+const zeilen=p=>[...passend(p.rufv+(p.kose?' '+p.kose:'')+(p.zahl?' '+p.zahl:''),19,1),...(p.nach?passend(p.nach,17,0):[]),...(jahre(p)?passend(jahre(p),15,0).map(z=>({...z,leise:1})):[])];
 const schriftDa=()=>document.fonts.check('700 19px '+SCHRIFT)&&document.fonts.check('17px '+SCHRIFT);
 const spanne=L=>{const m={};for(const n of L.n){const a=m[n.g]??=[1e9,-1e9];a[0]=Math.min(a[0],n.x-W/2);a[1]=Math.max(a[1],n.x+W/2)}return m};
 const schieb=(L,x)=>L.n.forEach(n=>n.x+=x);
@@ -1135,6 +1138,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[62,'26.12.2026','Vorfahren mit Zählung stehen jetzt mit allen Vornamen und römischer Zahl da, zum Beispiel „Gebhard VI.“ und „Gebhard Johann VI.“. So sind gleichnamige Personen leichter zu unterscheiden.'],
 [61,'23.12.2026','Unter „Daten ändern“ gibt es jetzt „Name ändern oder berichtigen“: Vorname, Nachname und Geburtsname sind schon ausgefüllt, du verbesserst nur, was nicht stimmt.'],
 [60,'23.12.2026','Personenkarte am PC: Die Knöpfe stehen direkt unter den Angaben, auch wenn die Familie daneben lang ist.'],
 [59,'23.12.2026','Nutzung: Schalter „Ohne mich / Alle“, eine Zeile, wie viele schon im Portal waren, und eine kürzere Liste der Seiten. Anmeldungen ohne fertig geladene Seite stehen als „Nur angemeldet“.','b'],
