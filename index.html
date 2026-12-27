@@ -959,12 +959,12 @@ const verg=()=>{let[A,B]=paar.map(i=>P[i]);if(A===B)return'<p class="hinweis">Bi
    Erxleben II, Gohlis/Kumkauas und Polvitz hat Joachim am 27.12.2026 entschieden. */
 const BEGRUENDER={
 Neugattersleben:[896,0,'1796 teilten die Brüder den Besitz ihres Vaters {776}. {896} bekam Neugattersleben, seine Brüder {1223} und {1239} bekamen Rogätz und Calbe.'],
-Eichenbarleben:[782,0,'Er bekam das Gut 1799 aus dem Besitz seines Vaters {751}. 1813 musste er es verkaufen. Der Name des Hauses blieb.'],
-Schochwitz:[941,0,'Sein Vater {751} hatte Schochwitz 1787 erworben. Von {941} stammt das Haus Schochwitz ab, von seinem Bruder {782} das Haus Eichenbarleben.'],
+Eichenbarleben:[782,0,'Als die Söhne von {751} 1799 teilten, bekam er Eichenbarleben und sein Bruder {941} Schochwitz. 1813 musste er das Gut verkaufen. Der Name des Hauses blieb.'],
+Schochwitz:[941,0,'Sein Vater {751} hatte Schochwitz 1783 gekauft. Als die Söhne 1799 teilten, bekam {941} Schochwitz und sein Bruder {782} Eichenbarleben.'],
 Redekin:[927,0,'Er kaufte Redekin 1787. Als der alte Familienbesitz Vienau 1820 verkauft wurde, galt Redekin als Stammsitz und er als Ahnherr des Hauses.'],
 Ostrometzko:[1252,0,'Seine Mutter war die Erbin von Ostrometzko. Nach dem Ehevertrag seiner Eltern sollte der älteste Sohn das Gut bekommen, 1915 fiel es an {1252}.'],
 'Rogätz':[1223,0,'1796 teilten die Brüder den Besitz ihres Vaters {776}. {1223} bekam Rogätz, seine Brüder {896} und {1239} bekamen Neugattersleben und Calbe.'],
-Rodehlen:[1209,0,'Seine Frau brachte das Gut in Ostpreußen mit in die Ehe. Ab 1862 bewirtschaftete er es, nach ihrem Tod 1887 gehörte es ihm.'],
+Rodehlen:[1209,0,'Seine Frau hatte das Gut in Ostpreußen 1859 zur Hochzeit bekommen. Ab 1862 bewirtschaftete er es, nach ihrem Tod 1887 gehörte es ihm.'],
 'Sülldorf':[892,0,'Sein Vater {898} hatte das Gut 1884 von einer Großtante geerbt. {892} bewirtschaftete es ab 1922, ein Jahr später bekam er es ganz.'],
 Falkenberg:[898,0,'Er kaufte Falkenberg 1894, nachdem er sein früheres Gut Kannenberg verkauft hatte. 1923 übergab er es seinem ältesten Sohn.'],
 Wittenmoor:[1003,0,'Sein Vater {1176} hatte Wittenmoor 1841 gekauft. {1003} übernahm es 1880 und baute es weiter aus.'],
@@ -1254,6 +1254,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[89,'27.12.2026','Stammtafeln: Texte zu Schochwitz, Eichenbarleben und Rodehlen nach dem Abgleich mit der Familienwebsite angepasst.','w'],
 [88,'27.12.2026','Stammtafeln: Bei allen 18 Häusern steht jetzt in ein paar Sätzen, wie das Gut an den Begründer oder ersten Besitzer kam.','w'],
 [87,'27.12.2026','Stammtafeln: Jetzt steht bei allen 18 Häusern fest, wer sie begründet oder das Gut zuerst besessen hat. Bei Erxleben II, Gohlis/Kumkauas und Polvitz erklärt ein kurzer Text, wie es dazu kam.','w'],
 [86,'27.12.2026','Am Handy lässt sich eine Seite nicht mehr aus Versehen mit zwei Fingern vergrößern. In der Karte und im Stammbaum geht es weiter, und im Stammbaum wird jetzt nur noch der Baum selbst größer.'],
