@@ -785,11 +785,11 @@ const gezaehlt=(vn,weitere,nn)=>{if(!weitere||/\d/.test(weitere))return vn;const
  for(const e of DOPPEL){const d=e.replace(/[*+]$/,'');if(n===d)return a;if(d!==e&&n.startsWith(d+' '))return a.split(/\s+/).slice(0,d.split(' ').length).join(' ')}return vn};
 const felder=z=>{const p={};F.forEach((k,i)=>{const x=z[i]??'';p[k]=typeof x==='string'?esc(x):x});p.adr=[p.str,[p.plz,p.ort].filter(Boolean).join(' '),/^deutschland$/i.test(p.land)?'':p.land].filter(Boolean).join(', ');return p};
 // Paare: je Person alle Partner, älteste zuerst. Art 0 Ehe, 1 frühere Ehe, 2 Partnerschaft, 3 frühere Partnerschaft, 4 nur gemeinsame Kinder
-let PAARE={},PAARX=null,PAART={};
+let PAARE={},PAARX=null;
 const standText=t=>{const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t||'');return m?['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][m[2]-1]+' '+m[3]:/^\d{4}$/.test(t||'')?t:''};
 const paareAus=l=>{const r={};for(const[a,b,k,h]of l){if(!P[a]||!P[b]||r[a]?.some(x=>x[0]===b))continue;(r[a]??=[]).push([b,k,h]);(r[b]??=[]).push([a,k,h])}return r};
 const heirat=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)?.[2])||((PAARX?.[a.id]||[]).find(x=>x[0]===b.id)?.[2])||'';
-const paarArt=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)||(PAARX?.[a.id]||[]).find(x=>x[0]===b.id)||(PAART[a.id]||[]).find(x=>x[0]===b.id)||[])[1];
+const paarArt=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)||(PAARX?.[a.id]||[]).find(x=>x[0]===b.id)||[])[1];
 const partner=(p,m=PAARE)=>{const l=(m[p.id]||[]).map(x=>P[x[0]]),i=l.findIndex(x=>x.id===p.pa);if(i>=0)l.push(...l.splice(i,1));return l};   // der heutige zuletzt
 const fuellen=D=>{
  P={};KIND={};alle=D.personen.map((z,n)=>{const p=felder(z);p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
@@ -800,8 +800,6 @@ const fuellen=D=>{
   p.heu=[p.voll,p.weitere,p.genannt,p.geborene,p.geb,p.ort,p.stamm].join(' ').toLowerCase();return P[p.id]=p});
  for(const p of alle)for(const e of new Set([p.v,p.m]))if(P[e])(KIND[e]??=[]).push(p);
  PAARE=paareAus(D.paare||alle.flatMap(p=>[p.pa&&[p.id,p.pa,0],p.v&&p.m&&[p.v,p.m,4]].filter(Boolean)));
- /* Für die Stammtafeln alle Ehen, auch frühere ohne Kinder; der Server schickt sie nur der Datenpflege, mit ihrer Stelle in der Reihenfolge */
- PAART=PAARE;if(D.tafelEhen?.length){const l=[...D.paare],n=[...D.tafelEhen];const r=[];for(let i=0;l.length||n.length;i++)r.push(n.length&&(n[0][0]<=i||!l.length)?n.shift()[1]:l.shift());PAART=paareAus(r)}
  ICH=D.ich;vorstand=D.vorstand;besitzer=!!D.besitzer;darfWerkstatt=!!D.werkstatt;darfAlles=!!D.alles;darfListen=!!D.listen;meldTest=D.meldTest;mitglieder=alle.filter(p=>p.mit).sort((a,b)=>rang(a.stamm)-rang(b.stamm)||a.stamm.localeCompare(b.stamm,'de')||a.n-b.n);
  ORT={};for(const z of D.personen)if(z[1]===1&&z[21]){const p=P[z[0]],k=[z[20]??'',z[21],z[22]??''].join('|').toLowerCase(),c=D.orte[k],inl=!z[22]||/^(deutschland|de|germany|brd)$/i.test(z[22]);p.ortname=ohnePlz(p.ort)+(inl?'':', '+p.land);ORT[p.ortname]??=c?[c[0],c[1]]:null}HAUS=D.haus||{};
  ort=[];
@@ -947,7 +945,7 @@ let TF=null,tafelart='';
 const tafel=i=>{const h=HAEUSER[i];if(!h||!P[h.w])return null;
  const zweig=p=>h.v[p.id]?h.v[p.id].map(n=>({n,i:hausNr(n)})):null;
  const k=p=>p.haus||p.s==='w'||zweig(p)||h.aus.includes(p.id)?[]:kinder(p).filter(c=>{const o=P[c.v===p.id?c.m:c.v];return!h.ohne.includes(c.id)&&!(o&&[2,3].includes(paarArt(p,o)))});
- const g=p=>p.haus||zweig(p)?[]:partner(p,PAART).filter(x=>{const a=paarArt(p,x);return a<2||a===4&&p.s!=='w'});
+ const g=p=>p.haus||zweig(p)?[]:partner(p).filter(x=>{const a=paarArt(p,x);return a<2||a===4&&p.s!=='w'});
  /* Im Baum steht unter der Person ein Kasten mit dem Namen des anderen Hauses */
  const kb=p=>{const z=!p.haus&&(zweig(p)||h.aus.includes(p.id)&&[{n:'',i:-1}]);return z?z.map(({n,i})=>({haus:1,i,id:`h${p.id}-${i}`,art:2,vn:'',rufv:n?'Haus '+n:'Im Mannesstamm ausgestorben',kose:'',zahl:'',nach:''})):k(p)};
  const da=new Map([[h.w,0]]);for(const x of da.keys())for(const c of k(P[x]))if(!da.has(c.id))da.set(c.id,x);
@@ -1184,6 +1182,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[73,'27.12.2026','Auf den Personenkarten und im Stammbaum stehen jetzt auch frühere Ehen ohne Kinder. Von lebenden Nichtmitgliedern siehst du weiterhin nur den Namen.'],
 [72,'27.12.2026','Die Stammtafeln zeigen jetzt auch frühere Ehen ohne Kinder. Im Stammbaum und auf den Personenkarten bleibt es wie bisher.','w'],
 [71,'27.12.2026','Auf der Personenkarte steht „Angaben zuletzt bestätigt“ nur noch bei Mitgliedern, die ihre Angaben selbst im Portal gemeldet haben.'],
 [70,'27.12.2026','Stammtafeln: Die Kinder der Töchter stehen jetzt in keinem Haus mehr dabei. Im Stammbaum bleiben sie sichtbar.','w'],
