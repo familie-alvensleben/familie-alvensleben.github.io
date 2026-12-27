@@ -772,7 +772,7 @@ let besitzer=false,darfWerkstatt=false,P={},alle=[],ICH=0,mitglieder=[],ORT={},H
 const STAEMME=['Polvitz','Rogätz','Rodehlen','Neugattersleben','Calbe','Gohlis/Kumkauas','Schollene','Eichenbarleben','Rodameuschel','Schochwitz','Ostrometzko','Erxleben II','Glauchau','Wittenmoor','Falkenberg','Sülldorf','Redekin'];
 const rang=s=>{const n=STAEMME.indexOf(s);return n<0?(s==='Ohne Stamm'?99:98):n};
 const merc=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360));
-const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geborene','geb','gest','weitere','gort','beruf','titel','stamm','str','plz','ort','land','tel','mobil','mail','web','status','ohne','sort','stand','adopt'];
+const F=['id','art','vn','prae','nn','s','v','m','pa','zaehl','genannt','geborene','geb','gest','weitere','gort','beruf','titel','stamm','str','plz','ort','land','tel','mobil','mail','web','status','ohne','sort','stand','adopt','kurz'];
 /* Die Zahl steht nur bei Verstorbenen (Joachim 26.12.2026). In der Werkstatt haben auch Lebende eine, nach dem Tod erscheint sie hier von selbst. */
 /* Wer eine Zählung hat, steht mit allen Vornamen und römischer Zahl da („Gebhard Johann VI.“), genau wie in der Werkstatt. */
 const roem=n=>{n=+n;if(!(n>0&&n<400&&n%1===0))return'';let s='';for(const[w,z]of[[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=w){s+=z;n-=w}return s+'.'};
@@ -784,6 +784,10 @@ const gezaehlt=(vn,weitere,nn)=>{if(!weitere||/\d/.test(weitere))return vn;const
  const n=a.toLowerCase().replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/\bcarl\b/g,'karl');
  for(const e of DOPPEL){const d=e.replace(/[*+]$/,'');if(n===d)return a;if(d!==e&&n.startsWith(d+' '))return a.split(/\s+/).slice(0,d.split(' ').length).join(' ')}return vn};
 const felder=z=>{const p={};F.forEach((k,i)=>{const x=z[i]??'';p[k]=typeof x==='string'?esc(x):x});p.adr=[p.str,[p.plz,p.ort].filter(Boolean).join(' '),/^deutschland$/i.test(p.land)?'':p.land].filter(Boolean).join(', ');return p};
+/* „v.“ nur im Stammbaum und in den Stammtafeln und nur bei belegt adligen Familien (Feld kurz vom Server: 1 eigener Name, 2 Geburtsname). Überall sonst „von“. */
+const kurzVon=t=>t.replace(/(^|\s)von und zu(?=\s)/g,'$1v. u. zu').replace(/(^|\s)von(?=\s)/g,'$1v.');
+/* Suchwörter: „v. Alvensleben“, „v.d. Schulenburg“ und „von …“ finden dasselbe */
+const woerter=s=>esc(s).toLowerCase().replace(/(^|\s)v\.\s*d\.\s*/g,'$1von der ').replace(/(^|\s)v\.\s*/g,'$1von ').replace(/(^|\s)u\.\s*/g,'$1und ').split(/\s+/).filter(Boolean);
 // Paare: je Person alle Partner, älteste zuerst. Art 0 Ehe, 1 frühere Ehe, 2 Partnerschaft, 3 frühere Partnerschaft, 4 nur gemeinsame Kinder
 let PAARE={},PAARX=null;
 const standText=t=>{const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t||'');return m?['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][m[2]-1]+' '+m[3]:/^\d{4}$/.test(t||'')?t:''};
@@ -796,6 +800,7 @@ const fuellen=D=>{
  P={};KIND={};alle=D.personen.map((z,n)=>{const p=felder(z);p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
   const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.zahl=p.tot&&p.zaehl&&(roem(p.zaehl)||(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'))||'';p.rufv=p.zahl||ohneZahl(p)?gezaehlt(p.vn,p.weitere,p.nn):p.vn;
   p.voll=[p.rufv,p.kose,p.zahl,bei&&p.genannt,p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');p.nach=[p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');   // d'Overschie ohne Lücke
+  p.nachk=p.kurz&1?kurzVon(p.nach):p.nach;p.vollk=p.kurz&1?p.voll.slice(0,p.voll.length-p.nach.length)+p.nachk:p.voll;p.gebk=p.kurz&2?kurzVon(p.geborene):p.geborene;
   
   if(p.mit&&!p.stamm)p.stamm='Ohne Stamm';p.ortname=ohnePlz(p.ort);
   p.heu=[p.voll,p.weitere,p.genannt,p.geborene,p.geb,p.ort,p.stamm].join(' ').toLowerCase();return P[p.id]=p});
@@ -839,12 +844,12 @@ const zeile=(p,t)=>`<li><button type="button" data-zu="person-${p.id}"><span><b>
 const liste=x=>`<ul class="liste">${x.join('')}</ul>`;
 const H=t=>`<h1 tabindex="-1">${t}</h1>`;
 let q='',ort=[],baumq='',stapel=[],pos={};
-const treffer=(x,s)=>{const w=esc(s).toLowerCase().split(/\s+/).filter(Boolean),t=x.filter(p=>w.every(y=>p.heu.includes(y)));return t.sort((a,b)=>(b.art===1)-(a.art===1))};
+const treffer=(x,s)=>{const w=woerter(s),t=x.filter(p=>w.every(y=>p.heu.includes(y)));return t.sort((a,b)=>(b.art===1)-(a.art===1))};
 const mlist=()=>{const t=treffer(mitglieder,q);return t.length?[...new Set(t.map(p=>p.stamm))].map(s=>{const x=t.filter(p=>p.stamm===s);return`<h2 class="stammkopf">${s==='Ohne Stamm'?s:'Stamm '+s}<span>${x.length} ${x.length===1?'Person':'Personen'}</span></h2>${tafelDarf()&&hausNr(s)>=0?`<button type="button" class="knopf hell tlink" data-zu="tafel-${hausNr(s)}">${I('baum')}Stammtafel ${s}</button>`:''}${liste(x.map(p=>zeile(p,[alter(p)!==null&&alter(p)+' Jahre',p.ort].filter(Boolean).join(', ')))).replace('liste','liste stamm')}`}).join(''):'<p class="hinweis">Niemand gefunden. Bitte nur den Vornamen oder den Ort eingeben.</p>'};
 /* Personensuche im Stammbaum, bei Verwandtschaft und in den Formularen: überall dieselbe Liste. Mitglieder zuerst, dann Verstorbene (die jüngsten zuerst);
    darunter, woran man Namensvettern unterscheidet: Jahr, Stamm, Ort und Eltern. Lange Gruppen klappen auf. */
 const ERSTE=8,kennt=p=>{const e=[P[p.v],P[p.m]].filter(Boolean).map(x=>x.vn),m=partner(p).filter(x=>paarArt(p,x)===0).at(-1);return e.length?(p.s==='w'?'Tochter':p.s==='m'?'Sohn':'Kind')+' von '+e.join(' und '):m?'Verheiratet mit '+name(m):''};
-const wahlliste=(s,attr)=>{const w=esc(s).toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return'';const t=alle.filter(p=>w.every(y=>p.heu.includes(y)));if(!t.length)return'<p class="hinweis">Niemand gefunden.</p>';
+const wahlliste=(s,attr)=>{const w=woerter(s);if(!w.length)return'';const t=alle.filter(p=>w.every(y=>p.heu.includes(y)));if(!t.length)return'<p class="hinweis">Niemand gefunden.</p>';
  const rest=p=>w.filter(y=>!p.voll.toLowerCase().includes(y)),neben=p=>rest(p).length?1:0,grund=p=>rest(p).some(y=>(p.weitere||'').toLowerCase().includes(y))&&'Weitere Vornamen: '+p.weitere;
  const reihe=p=>`<li><button type="button" ${attr(p)}><span><b>${name(p)}</b><small>${[jahre(p),p.stamm&&p.stamm!=='Ohne Stamm'&&'Stamm '+p.stamm,p.mit&&p.ort].filter(Boolean).join(', ')}</small>${[kennt(p),grund(p)].filter(Boolean).map(x=>`<small>${x}</small>`).join('')}</span></button></li>`;
  return[['Mitglieder',p=>p.mit,1],['Weitere Angehörige',p=>p.art===2,1],['Verstorbene',p=>p.tot,-1]].map(([titel,f,r])=>{const x=t.filter(f).sort((a,b)=>neben(a)-neben(b)||r*(a.n-b.n)),m=x.slice(ERSTE);return x.length?`<h2 class="gruppe">${titel}<span>${x.length}</span></h2>${liste(x.slice(0,ERSTE).map(reihe))}${m.length?`<details class="mehr"><summary>${m.length===1?'Noch eine Person':'Weitere '+m.length+' Personen'} zeigen</summary>${liste(m.slice(0,200).map(reihe))}${m.length>200?'<p class="hinweis">Bitte den Nachnamen, den Ort oder das Geburtsjahr dazuschreiben.</p>':''}</details>`:''}`:''}).join('')};
@@ -874,7 +879,7 @@ const gleicherOrt=o=>{const c=ORT[o],teil=(a,b)=>a!==b&&a.startsWith(b)&&/[^\p{L
 const zeigOrt=()=>{const c=ORT[ort[0]],m=kartebau();if(!c)return ansicht('Deutschland');if(!m)return;sicht='';drueck();const q=kpunkte().filter(x=>ort.includes(x.p.ortname)).map(x=>x.c);kfuehr(()=>q.length>1?m.fitBounds(L.latLngBounds(q),{padding:[60,60],maxZoom:14,animate:!!m._loaded}):m.setView(c,13,{animate:!!m._loaded}));malkarte()};
 let osuch='',ozeit=0;
 /* Orte, deren Name oder deren Bewohner zur Suche passen */
-const otreffer=()=>{const w=osuch.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return null;return Object.keys(ORT).filter(o=>{const l=o.toLowerCase();return w.every(y=>l.includes(y))||mitglieder.some(p=>p.ortname===o&&w.every(y=>(l+' '+p.heu+' '+(p.str||'')).toLowerCase().includes(y)))})};
+const otreffer=()=>{const w=woerter(osuch);if(!w.length)return null;return Object.keys(ORT).filter(o=>{const l=o.toLowerCase();return w.every(y=>l.includes(y))||mitglieder.some(p=>p.ortname===o&&w.every(y=>(l+' '+p.heu+' '+(p.str||'')).toLowerCase().includes(y)))})};
 const olist=()=>{if(osuch.trim()&&!ort.length)return'<p class="hinweis">Kein Ort gefunden. Bitte prüfe die Schreibweise oder suche nach einem Namen.</p><button class="knopf hell" type="button" id="alleorte">Alle Orte zeigen</button>';
  return Object.keys(ORT).sort((a,b)=>a.localeCompare(b,'de')).filter(o=>!ort.length||ort.includes(o)).map(o=>`<h2><button type="button" class="ortkopf" data-ort="${encodeURIComponent(o)}">${I('karte')}<span>${o}</span></button></h2>`+liste(mitglieder.filter(p=>p.ortname===o).map(p=>zeile(p,p.str||p.adr)))).join('')+(ort.length?'<p></p><button class="knopf hell" type="button" id="alleorte">Alle Orte zeigen</button>':'')};
 /* Ort in der Liste antippen: Karte zeigt ihn groß und beschriftet */
@@ -888,7 +893,7 @@ const holeMehr=()=>{if(!darfAlles||MEHR||mehrStand==='laedt'||Date.now()-mehrZei
   const[h,i]=location.hash.slice(1).split('-');if(h==='alle'&&$('alleliste')){$('mehr').innerHTML=mehrText();$('alleliste').innerHTML=alist()}else if(h==='person'&&P[i]&&(MEHR||P[i].art===2)){pos[h+'-'+i]=scrollY;zeig(true)}};
  ruf('allePersonen',c).then(fertig,()=>fertig())};
 const mehrText=()=>MEHR?'':mehrStand==='fehler'?'Keine Verbindung. Bei Nichtmitgliedern siehst du deshalb nur den Namen.':'Angaben zu den Nichtmitgliedern werden geladen …';
-const alist=()=>{const w=esc(aq).toLowerCase().split(/\s+/).filter(Boolean),t=alle.filter(p=>{if(!AWAS[awas](p))return false;if(!w.length)return true;const a=p.x||p;p.heu2??=[p.heu,a.weitere,a.genannt,a.geborene,a.geb,a.gest,a.gort,a.ort,a.beruf,a.stamm].join(' ').toLowerCase();return w.every(y=>p.heu2.includes(y))});
+const alist=()=>{const w=woerter(aq),t=alle.filter(p=>{if(!AWAS[awas](p))return false;if(!w.length)return true;const a=p.x||p;p.heu2??=[p.heu,a.weitere,a.genannt,a.geborene,a.geb,a.gest,a.gort,a.ort,a.beruf,a.stamm].join(' ').toLowerCase();return w.every(y=>p.heu2.includes(y))});
  return t.length?`<p>${t.length.toLocaleString('de-DE')} ${t.length===1?'Person':'Personen, die Ältesten zuerst'}</p>`+liste(t.slice(0,azahl).map(p=>{const a=p.x||p;return zeile(p,[p.mit?'Mitglied':p.art===2&&'Kein Mitglied',p.tot?jahre(p):jahr(a.geb)&&'geboren '+jahr(a.geb),p.tot?'':a.ort].filter(Boolean).join(', '))}))+(t.length>azahl?'<p></p><button type="button" class="knopf hell" id="amehr">Mehr zeigen</button>':''):'<p class="hinweis">Niemand gefunden.</p>'};
 // Verwandtschaft
 const halb=(a,b)=>!!(a.v&&b.v&&a.v!==b.v||a.m&&b.m&&a.m!==b.m);   // nur wenn es feststeht, nicht bei fehlenden Angaben
@@ -954,11 +959,11 @@ const tafel=i=>{const h=HAEUSER[i];if(!h||!P[h.w])return null;
  const da=new Map([[h.w,0]]);for(const x of da.keys())for(const c of k(P[x]))if(!da.has(c.id))da.set(c.id,x);
  const weg=new Set;let x=P[ICH];while(x&&!da.has(x.id)&&!weg.has(x))x=P[x.v];x=x?.id;while(x){weg.add(x);x=da.get(x)}
  return{i,n:h.n,w:h.w,h,k,g,kb,zweig,da,weg}};
-const mitWem=(p,x,i,l)=>`${l.length>1?i+1+'. Ehe mit ':'mit '}${x.geborene?x.rufv+' '+x.geborene:p.s!=='w'&&x.nn===p.nn?x.rufv:x.voll}`;
-const tliste=p=>{const z=TF.zweig(p),l=TF.g(p),k=TF.k(p),ich=TF.weg.has(p.id)?' ich':'',ruf=[p.rufv,p.kose,p.zahl].filter(Boolean).join(' '),nn=p.geborene||(p.s==='w'&&l.length?'':p.nach);
+const mitWem=(p,x,i,l)=>`${l.length>1?i+1+'. Ehe mit ':'mit '}${x.geborene?x.rufv+' '+x.gebk:p.s!=='w'&&x.nn===p.nn?x.rufv:x.vollk}`;
+const tliste=p=>{const z=TF.zweig(p),l=TF.g(p),k=TF.k(p),ich=TF.weg.has(p.id)?' ich':'',ruf=[p.rufv,p.kose,p.zahl].filter(Boolean).join(' '),nn=p.gebk||(p.s==='w'&&l.length?'':p.nachk);
  if(z)return`<li><div class="tz"><button type="button" class="tn${ich}" data-zu="person-${p.id}"><b>${ruf}</b><small>${jahre(p)}</small></button>${z.map(h=>`<button type="button" class="thaus" data-zu="tafel-${h.i}">Weiter: Haus ${h.n} ›</button>`).join('')}</div></li>`;
  const mu=l.filter(x=>k.some(c=>c.v===x.id||c.m===x.id)),von=x=>k.filter(c=>c.v===x.id||c.m===x.id),rest=k.filter(c=>!mu.some(x=>c.v===x.id||c.m===x.id));
- return`<li><button type="button" class="tn${ich}" data-zu="person-${p.id}"${p.id===ICH?' id="tich"':''}><b>${ruf}${/^(von )?alvensleben$/i.test(nn)||!nn?'':' '+nn}${p.id===ICH?' (du)':''}</b><small>${[jahre(p),...l.map((x,i)=>mitWem(p,x,i,l))].filter(Boolean).join(', ')}</small></button>${TF.h.aus.includes(p.id)?'<p class="taus">Im Mannesstamm ausgestorben</p>':''}${k.length?`<ul>${mu.length>1?mu.map(x=>`<li class="tmit">Kinder mit ${x.rufv}</li>${von(x).map(tliste).join('')}`).join('')+(rest.length?'<li class="tmit">Weitere Kinder</li>':'')+rest.map(tliste).join(''):k.map(tliste).join('')}</ul>`:''}</li>`};
+ return`<li><button type="button" class="tn${ich}" data-zu="person-${p.id}"${p.id===ICH?' id="tich"':''}><b>${ruf}${/^((von|v\.) )?alvensleben$/i.test(nn)||!nn?'':' '+nn}${p.id===ICH?' (du)':''}</b><small>${[jahre(p),...l.map((x,i)=>mitWem(p,x,i,l))].filter(Boolean).join(', ')}</small></button>${TF.h.aus.includes(p.id)?'<p class="taus">Im Mannesstamm ausgestorben</p>':''}${k.length?`<ul>${mu.length>1?mu.map(x=>`<li class="tmit">Kinder mit ${x.rufv}</li>${von(x).map(tliste).join('')}`).join('')+(rest.length?'<li class="tmit">Weitere Kinder</li>':'')+rest.map(tliste).join(''):k.map(tliste).join('')}</ul>`:''}</li>`};
 const tafelBaum=()=>tafelart?tafelart==='baum':innerWidth>=900;
 const tafelwahl=j=>tafelDarf()?`<div class="wahl" role="group" aria-label="Was zeigen?"><button type="button" data-zu="baum-${ICH}" aria-pressed="${!j}">Meine Familie</button><button type="button" data-zu="tafeln" aria-pressed="${!!j}">Stammtafeln</button></div>`:'';
 // Stammbaum
@@ -977,7 +982,7 @@ const passend=(t,g,fett)=>PASST[t+g]??=(()=>{const w=klar(t).trim().split(/(?<=-
  let best=null;for(let n=1;n<=Math.min(3,w.length);n++){const r=teile(0,n);if(!best||r.m<best.m*.95)best=r;if(best.m*.9<=PLATZ)break}
  const f=Math.max(.7,Math.min(1,PLATZ/best.m)),gr=Math.floor(g*f*10)/10;
  return best.z.map(x=>{if(breit(x,gr,fett)>PLATZ+1){while(x.length>2&&breit(x+'…',gr,fett)>PLATZ)x=x.slice(0,-1);x+='…'}return{t:esc(x),g:gr,b:breit(x,gr,fett),fett}})})();
-const zeilen=p=>[...passend(p.rufv+(p.kose?' '+p.kose:'')+(p.zahl?' '+p.zahl:''),19,1),...(p.nach?passend(TF&&p.geborene||p.nach,17,0):[]),...(jahre(p)?passend(jahre(p),15,0).map(z=>({...z,leise:1})):[])];
+const zeilen=p=>[...passend(p.rufv+(p.kose?' '+p.kose:'')+(p.zahl?' '+p.zahl:''),19,1),...(p.nach?passend(TF&&p.gebk||p.nachk,17,0):[]),...(jahre(p)?passend(jahre(p),15,0).map(z=>({...z,leise:1})):[])];
 const schriftDa=()=>document.fonts.check('700 19px '+SCHRIFT)&&document.fonts.check('17px '+SCHRIFT);
 const spanne=L=>{const m={};for(const n of L.n){const a=m[n.g]??=[1e9,-1e9];a[0]=Math.min(a[0],n.x-W/2);a[1]=Math.max(a[1],n.x+W/2)}return m};
 const schieb=(L,x)=>L.n.forEach(n=>n.x+=x);
@@ -1193,6 +1198,8 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[78,'27.12.2026','Die Suche findet „v. Alvensleben“ genauso wie „von Alvensleben“.'],
+[78,'27.12.2026','Zur Ansicht: Im Stammbaum und in den Stammtafeln steht „v.“ statt „von“, wenn die Familie als adlig belegt ist. Bei allen anderen bleibt es bei „von“, ebenso bei Kindern, die den Namen von der Mutter haben, und auf den Personenkarten. Die Liste der Familien steht in der Werkstatt unter „Bereinigen“.','w'],
 [77,'27.12.2026','Hat nur ein Elternteil ein Kind adoptiert, führt im Stammbaum zu Vater und Mutter je eine eigene Linie: gestrichelt zum Adoptivelternteil, durchgezogen zum leiblichen.'],
 [76,'27.12.2026','Unter „Name ändern oder berichtigen“ stehen jetzt alle Namensfelder zusammen, auch weitere Vornamen und Kosename. Adelstitel und Prädikat haben ein eigenes Feld.'],
 [75,'27.12.2026','Hat nur ein Elternteil ein Kind adoptiert, erscheinen die beiden Eltern nicht mehr als Paar.'],
