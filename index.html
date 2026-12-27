@@ -983,7 +983,7 @@ const dazu=(L,M,dir,x=0)=>{const a=spanne(L),b=spanne(M);for(const g in b)if(a[g
    hängen gerade unter der Linie, die der späteren gerade unter dem Partner; dafür rücken die Ehen auseinander. Bei einer Frau mit mehreren
    Ehen steht der erste Mann links, die weiteren rechts. Anfangs sieht man nur Eltern, Person, Ehen und Kinder, alles andere öffnet das Plus.
    Verbindungen: {o:[links,rechts],k} erste Ehe, {v,q,k} spätere Ehe (v steht davor, q ist der Partner), {o:[eins],k} nur ein Elternteil bekannt. */
-const ehezeile=(x,p)=>{const a=TF?TF.g(p):partner(p),l=a.filter(y=>paarArt(p,y)<2),i=l.indexOf(x),k=paarArt(p,x);return l.length>1&&i>=0?i+1+'. Ehe':k===1?'frühere Ehe':a.length<2?'':!k?'Ehe':k<4?'Partnerschaft':'Kinder mit'};
+const ehezeile=(x,p)=>{const a=TF?TF.g(p):partner(p),l=a.filter(y=>paarArt(p,y)<2),i=l.indexOf(x),k=paarArt(p,x);return k===undefined?'Adoption':l.length>1&&i>=0?i+1+'. Ehe':k===1?'frühere Ehe':a.length<2?'':!k?'Ehe':k<4?'Partnerschaft':'Kinder mit'};
 const schild=t=>t.length<8?64:t.length*8+16,weit=t=>W+(t?schild(t)+14:44);
 const gruppe=(k,g,still)=>{let K=null;const r=k.map(c=>{const M=nachf(c,g,still);K?dazu(K,M,1):K=M;return M.r});return{n:K?K.n:[],e:K?K.e:[],r,c:r.length?(r[0].x+r.at(-1).x)/2:0}};
 /* Spätere Ehe mit ihren Kindern neben v stellen */
@@ -1005,7 +1005,7 @@ const vorf=(p,L,dir,still)=>{if(TF)return L;const a=L.r,s=geschw(p),e=eltern(p),
  const g=a.g-1,c=(Math.min(...reihe.map(n=>n.x))+Math.max(...reihe.map(n=>n.x)))/2,T=h=>gruppe(h.k,a.g,still),
   vomV=hg.filter(h=>h.y&&h.c===F&&F!==undefined&&e.length>1),vomM=hg.filter(h=>h.y&&h.c===M),einz=e.length<2?hg.filter(h=>h.y):[],
   mr=M?partner(F).indexOf(M):0,vor=dir?[]:vomV.filter(h=>h.r<mr),nach=vomV.filter(h=>!vor.includes(h)),aussen=dir<0||!dir&&vomM.length,links=aussen?nach:[],rechts=[...vomM,...einz,...(aussen?[]:nach)],
-  t1=M&&vomV.length?ehezeile(M,F):'',t2=M&&vomM.length?ehezeile(F,M):'',tm=t1&&t2&&t1!==t2?'':t1||t2,
+  t1=M&&vomV.length?ehezeile(M,F):'',t2=M&&vomM.length?ehezeile(F,M):'',tm=M&&paarArt(F,M)===undefined?'Adoption':t1&&t2&&t1!==t2?'':t1||t2,
   /* Elternteil mit seinen Vorfahren setzen; sind dessen Geschwister offen, stehen die weiteren Ehen zwischen ihm und ihnen */
   setz=(x,wo,ri,l)=>{const n={p:x,x:0,g},Q={n:[n],e:[],r:n},reih=Z=>{let v=n;for(const h of l)v=ehe(Z,v,h.y,h.c,T(h),ri)},zu=offen.sib.has(x.id)&&offen.up.has(x.id);if(zu)reih(Q);const N=vorf(x,Q,ri,still||!!dir&&ri!==dir);dazu(L,N,ri,wo-n.x);if(!zu)reih(L);return n};
  let f,m;
@@ -1183,6 +1183,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[75,'27.12.2026','Hat nur ein Elternteil ein Kind adoptiert, erscheinen die beiden Eltern nicht mehr als Paar.'],
 [74,'27.12.2026','Unter „Daten ändern“ kannst du bei einem Kind angeben, dass es adoptiert ist. Bei Verstorbenen steht eine Adoption jetzt auf der Personenkarte.'],
 [74,'27.12.2026','Ist bei Lebenden eine Adoption eingetragen, sehen das auf der Personenkarte nur Joachim und sein Vater.','w'],
 [73,'27.12.2026','Auf den Personenkarten und im Stammbaum stehen jetzt auch frühere Ehen ohne Kinder. Von lebenden Nichtmitgliedern siehst du weiterhin nur den Namen.'],
