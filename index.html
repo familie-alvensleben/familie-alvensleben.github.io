@@ -925,26 +925,26 @@ const fern=(A,B)=>{const b=blut(A,B);if(!b)return null;const a=b.wa.length-1,c=b
  return{b,text:a+c<=6?satz(A,B).text:`${B.vn} ist entfernt mit ${A.id===ICH?'dir':A.vn} verwandt.`,ahn:`${A.id===ICH?(beide||k.s==='w'?'Eure':'Euer'):(beide||k.s==='w'?'Ihre':'Ihr')} ${beide?'gemeinsamen Vorfahren':k.s==='w'?'gemeinsame Vorfahrin':'gemeinsamer Vorfahr'}: ${beide?n(k)+' und '+n(g):n(k)}, ${a} Generationen zurück.`}};
 const verg=()=>{let[A,B]=paar.map(i=>P[i]);if(A===B)return'<p class="hinweis">Bitte zwei verschiedene Personen wählen.</p>';if(B.id===ICH)[A,B]=[B,A];const r=satz(A,B);
  return`<div class="ergebnis"><b>${r.text}</b></div>${r.b?(A.id===ICH?kette(A,B,r.b):kette(A,B,r.b).replace('hängt ihr','hängen sie'))+`<button type="button" class="knopf hell" id="weg">${I('baum')}Im Stammbaum zeigen</button>`:''}`};
-/* Stammtafeln je Haus, nach den Stammtafeln von Constantin von Alvensleben: Beginn beim Stammvater, weiter nur über die Söhne, Töchter mit Ehemann,
+/* Stammtafeln je Haus, nach den Stammtafeln von Constantin von Alvensleben: Beginn beim Stammvater, weiter nur über die Söhne, Töchter mit Ehemann, aber ohne ihre Kinder,
    keine unverheirateten Partner. w: Stammvater, v: hier führt die Tafel eines anderen Hauses weiter, aus: Linie ohne weitere Söhne,
-   dazu/ohne: einzelne Abweichungen seiner Tafeln. Nur Nummern, die Angaben selbst kommen aus den Stammdaten. Reihenfolge wie STAEMME. */
-const HAEUSER=[['Polvitz',1238],['Rogätz',1223,{dazu:[224,140]}],['Rodehlen',1209],['Neugattersleben',896,{v:{1209:['Rodehlen']},dazu:[8155]}],
+   ohne: Personen, die seine Tafeln weglassen. Nur Nummern, die Angaben selbst kommen aus den Stammdaten. Reihenfolge wie STAEMME. */
+const HAEUSER=[['Polvitz',1238],['Rogätz',1223],['Rodehlen',1209],['Neugattersleben',896,{v:{1209:['Rodehlen']}}],
 ['Calbe',1239,{v:{756:['Gohlis/Kumkauas'],1177:['Schollene']}}],['Gohlis/Kumkauas',1239,{v:{1024:['Calbe'],1241:['Calbe'],1177:['Schollene']}}],['Schollene',1177],
 ['Eichenbarleben',751,{v:{941:['Schochwitz'],1245:['Neugattersleben']}}],['Rodameuschel',580],['Schochwitz',941,{v:{580:['Rodameuschel']}}],
 ['Ostrometzko',1176,{v:{443:['Erxleben II'],767:['Glauchau'],898:['Falkenberg','Sülldorf'],1003:['Wittenmoor']}}],
 ['Erxleben II',1176,{v:{767:['Glauchau'],898:['Falkenberg','Sülldorf'],1003:['Wittenmoor'],1252:['Ostrometzko']}}],
-['Glauchau',1176,{v:{443:['Erxleben II'],898:['Falkenberg','Sülldorf'],1003:['Wittenmoor'],1252:['Ostrometzko']},dazu:[8701,8703,8705],ohne:[149,151]}],
+['Glauchau',1176,{v:{443:['Erxleben II'],898:['Falkenberg','Sülldorf'],1003:['Wittenmoor'],1252:['Ostrometzko']},ohne:[149,151]}],
 ['Wittenmoor',1176,{v:{898:['Falkenberg','Sülldorf'],1251:['Ostrometzko','Erxleben II','Glauchau']}}],
 ['Falkenberg',1176,{v:{892:['Sülldorf'],1003:['Wittenmoor'],1251:['Ostrometzko','Erxleben II','Glauchau']}}],
 ['Sülldorf',1176,{v:{1171:['Falkenberg'],1003:['Wittenmoor'],1251:['Ostrometzko','Erxleben II','Glauchau']}}],
-['Redekin',927,{v:{1176:['Erxleben II']},aus:[528,690,1018]}],['Erxleben I',1194,{v:{1238:['Polvitz']}}]].map(([n,w,x])=>({n,w,v:{},aus:[],dazu:[],ohne:[],...x}));
+['Redekin',927,{v:{1176:['Erxleben II']},aus:[528,690,1018]}],['Erxleben I',1194,{v:{1238:['Polvitz']}}]].map(([n,w,x])=>({n,w,v:{},aus:[],ohne:[],...x}));
 /* Zur Probe nur für die Rolle Datenpflege. Für alle freigeben: hier true zurückgeben und den Hinweis in S.tafeln entfernen. */
 const tafelDarf=()=>darfWerkstatt;
 const hausNr=n=>HAEUSER.findIndex(h=>h.n===n&&P[h.w]);
 let TF=null,tafelart='';
 const tafel=i=>{const h=HAEUSER[i];if(!h||!P[h.w])return null;
  const zweig=p=>h.v[p.id]?h.v[p.id].map(n=>({n,i:hausNr(n)})):null;
- const k=p=>p.haus||h.dazu.includes(p.id)||zweig(p)||h.aus.includes(p.id)?[]:kinder(p).filter(c=>{if(p.s==='w')return h.dazu.includes(c.id);const o=P[c.v===p.id?c.m:c.v];return!h.ohne.includes(c.id)&&!(o&&[2,3].includes(paarArt(p,o)))});
+ const k=p=>p.haus||p.s==='w'||zweig(p)||h.aus.includes(p.id)?[]:kinder(p).filter(c=>{const o=P[c.v===p.id?c.m:c.v];return!h.ohne.includes(c.id)&&!(o&&[2,3].includes(paarArt(p,o)))});
  const g=p=>p.haus||zweig(p)?[]:partner(p).filter(x=>{const a=paarArt(p,x);return a<2||a===4&&p.s!=='w'});
  /* Im Baum steht unter der Person ein Kasten mit dem Namen des anderen Hauses */
  const kb=p=>{const z=!p.haus&&(zweig(p)||h.aus.includes(p.id)&&[{n:'',i:-1}]);return z?z.map(({n,i})=>({haus:1,i,id:`h${p.id}-${i}`,art:2,vn:'',rufv:n?'Haus '+n:'Im Mannesstamm ausgestorben',kose:'',zahl:'',nach:''})):k(p)};
@@ -1182,6 +1182,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[70,'27.12.2026','Stammtafeln: Die Kinder der Töchter stehen jetzt in keinem Haus mehr dabei. Im Stammbaum bleiben sie sichtbar.','w'],
 [69,'27.12.2026','Der Stammbaum lässt sich jetzt auch dann als PDF speichern, wenn jemand mehrmals verheiratet war.'],
 [69,'27.12.2026','Neu unter „Stammbaum“: die Stammtafeln der 18 Häuser. Sie kommen aus den Stammdaten und sind immer aktuell. Zur Probe sieht sie vorerst nur die Datenpflege.','w'],
 [68,'27.12.2026','Bei Verstorbenen kannst du unter „Daten ändern“ jetzt auch Sterbedatum und Sterbeort berichtigen.'],
