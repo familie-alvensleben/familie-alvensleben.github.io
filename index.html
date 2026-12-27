@@ -1254,6 +1254,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[91,'27.12.2026','Nutzung: Oben steht jetzt ein kurzer Text statt zwei, ohne die zweite Personenzahl.','b'],
 [90,'27.12.2026','Stammtafeln: Als Begründer von Erxleben II steht jetzt Albrecht XIV., wie es zur Familienwebsite passt.','w'],
 [89,'27.12.2026','Stammtafeln: Texte zu Schochwitz, Eichenbarleben und Rodehlen nach dem Abgleich mit der Familienwebsite angepasst.','w'],
 [88,'27.12.2026','Stammtafeln: Bei allen 18 Häusern steht jetzt in ein paar Sätzen, wie das Gut an den Begründer oder ersten Besitzer kam.','w'],
@@ -1468,11 +1469,10 @@ const nuseite=()=>{if(!ND)return nustand==='recht'?'<p class="fehler">Diese Seit
  /* „Ohne mich“ (Standard) lässt die eigenen Besuche weg, damit man sieht, wie die anderen das Portal nutzen. */
  const j=ND.jetzt,mich=x=>NUOHNE&&x===ICH,bs=ND.besuche.filter(b=>!mich(b[0])),ps=ND.personen.filter(p=>!mich(p[0])),D={...ND,besuche:bs},sek=bs.reduce((a,b)=>a+b[3],0),sz={},gz={};
  for(const b of bs){if(b[5]&&b[5]!=='Nur angemeldet')for(const x of b[5].split(', '))sz[x]=(sz[x]||0)+1;if(b[4])gz[b[4]]=(gz[b[4]]||0)+1}
- const se=Object.entries(sz).sort((a,b)=>b[1]-a[1]),g=Object.entries(gz).sort((a,b)=>b[1]-a[1]),gs=g.reduce((a,x)=>a+x[1],0),mx=Math.max(1,...se.map(x=>x[1])),wer=new Set(bs.map(b=>b[0])).size,
+ const se=Object.entries(sz).sort((a,b)=>b[1]-a[1]),g=Object.entries(gz).sort((a,b)=>b[1]-a[1]),gs=g.reduce((a,x)=>a+x[1],0),mx=Math.max(1,...se.map(x=>x[1])),
   gesamt=ps.length+ND.nie.length,neu=ps.filter(p=>p[7]&&j-p[7]<7*864e5),balken=l=>`<div class="zbalken">${l.map(([n,z])=>`<button type="button" disabled><span>${esc(n)}</span><i><u style="width:${z/mx*100}%"></u></i><b>${z}</b></button>`).join('')}</div>`;
  return`<div class="wahl" role="group" aria-label="Wer wird gezählt?"><button type="button" data-nuohne="1" aria-pressed="${NUOHNE}">Ohne mich</button><button type="button" data-nuohne="0" aria-pressed="${!NUOHNE}">Alle</button></div>
- <p><b>${ps.length} von ${gesamt}</b> ${ps.length===1?'war':'waren'} schon im Portal${neu.length?`, <b>${neu.length}</b> davon zum ersten Mal in den letzten 7 Tagen`:''}.</p>
- <p>In den letzten ${ND.tage} Tagen: <b>${wer} ${wer===1?'Person':'Personen'}</b>, <b>${bs.length} ${bs.length===1?'Besuch':'Besuche'}</b>, zusammen <b>${nudauer(sek)}</b>${/\.$/.test(nudauer(sek))?'':'.'}</p>
+ <p><b>${ps.length} von ${gesamt}</b> ${ps.length===1?'war':'waren'} schon im Portal${neu.length?`, <b>${neu.length}</b> davon neu in den letzten 7 Tagen`:''}.<br>Letzte ${ND.tage} Tage: <b>${bs.length} ${bs.length===1?'Besuch':'Besuche'}</b>, zusammen <b>${nudauer(sek)}</b>${/\.$/.test(nudauer(sek))?'':'.'}</p>
  <h2>Wer war wann zuletzt da?</h2>${ps.length?`<table class="nutab nuwer"><thead><tr><th>Name</th><th>Zuletzt</th><th class="z">Besuche<br>${ND.tage} Tage</th><th class="z">Dauer</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${nuname(p[0],p[1])}${p[6]?`<br><small>${esc(p[6])}</small>`:''}</td><td>${nuwann(p[3],j)}</td><td class="z">${p[4]?`<button type="button" class="knopf hell klein" data-nuwer="${p[0]}" aria-label="Besuche von ${esc(p[1])} zeigen">${p[4]}<span class="nurhandy"> ${p[4]===1?'Besuch':'Besuche'}</span> ›</button>`:'–'}</td><td class="z nudau">${p[5]?nudauer(p[5]):'–'}</td></tr>`).join('')}</tbody></table>`:'<p>Noch niemand.</p>'}
  ${ND.nie.length?`<details class="mehr"><summary>Noch nie angemeldet: ${ND.nie.length} ${ND.nie.length===1?'Person':'Personen'}</summary><ul>${ND.nie.map(p=>`<li>${nuname(p[0],p[1])}${p[2]?` <small>(${esc(p[2])})</small>`:''}</li>`).join('')}</ul></details>`:''}
  ${nubesuche(D,j)}
