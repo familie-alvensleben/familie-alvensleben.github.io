@@ -1001,7 +1001,7 @@ const tafel=i=>{const h=HAEUSER[i];if(!h||!P[h.w])return null;
  /* Im Baum steht unter der Person ein Kasten mit dem Namen des anderen Hauses */
  const kb=p=>{const z=!p.haus&&(zweig(p)||h.aus.includes(p.id)&&[{n:'',i:-1}]);return z?z.map(({n,i})=>({haus:1,i,id:`h${p.id}-${i}`,art:2,vn:'',rufv:n?'Haus '+n:'Im Mannesstamm ausgestorben',kose:'',zahl:'',nach:''})):k(p)};
  const da=new Map([[h.w,0]]),gen=new Map([[h.w,0]]);for(const x of da.keys())for(const c of k(P[x]))if(!da.has(c.id)){da.set(c.id,x);gen.set(c.id,gen.get(x)+1)}
- const b=h.b&&da.has(h.b[0])?{id:h.b[0],art:h.b[1],text:h.b[2].replace(/\{(\d+)\}/g,(_,i)=>P[i]?BNAME(P[i]):''),gen:gen.get(h.b[0])}:null;
+ const b=h.b&&da.has(h.b[0])?{id:h.b[0],art:h.b[1],text:h.b[2].replace(/\{(\d+)\}/g,(_,i)=>P[i]?BNAME(P[i]):'').replace(/\.\./g,'.'),gen:gen.get(h.b[0])}:null;
  const weg=new Set;let x=P[ICH];while(x&&!da.has(x.id)&&!weg.has(x))x=P[x.v];x=x?.id;while(x){weg.add(x);x=da.get(x)}
  return{i,n:h.n,w:h.w,h,k,g,kb,zweig,da,weg,gen,b}};
 const mitWem=(p,x,i,l)=>`${l.length>1?i+1+'. Ehe mit ':'mit '}${x.geborene?x.rufv+' '+x.gebk:p.s!=='w'&&x.nn===p.nn?x.rufv:x.vollk}`;
