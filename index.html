@@ -762,7 +762,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 {
 const N='von Alvensleben';
 // Verbindung zum Server
-const API='https://script.google.com/macros/s/AKfycbyuUxPzru4_UH6Y_pI2sjjuUlGp8WhlCXEmKKi_KxW-7vwLb0osPV2xKNEUNGe6iJG8xg/exec';const WERKSTATT='https://script.google.com/macros/s/AKfycbzllFEFycYEmIP_awYrssPPsNgI2LZ0JjFG1bh25TWSbjn6vxRZ5hEal650ibT7BUTo/exec';
+const API='https://script.google.com/macros/s/AKfycbyuUxPzru4_UH6Y_pI2sjjuUlGp8WhlCXEmKKi_KxW-7vwLb0osPV2xKNEUNGe6iJG8xg/exec';const WERKSTATT='https://alvensleben-werkstatt.github.io/';
 const ruf=(f,a)=>window.google?.script?.run?new Promise((ok,nein)=>google.script.run.withSuccessHandler(ok).withFailureHandler(nein)[f](a)):fetch(API,{method:'POST',body:JSON.stringify({f,a})}).then(x=>{if(!x.ok)throw 0;return x.json()});
 const merk={get:()=>{try{return localStorage.getItem('zugang')||''}catch{return''}},set:c=>{try{c?localStorage.setItem('zugang',c):localStorage.removeItem('zugang')}catch{}}};
 const lager={get:c=>{try{const x=JSON.parse(localStorage.getItem('stand'));return x?.c===c?x.d:null}catch{return null}},set:(c,d)=>{try{d?localStorage.setItem('stand',JSON.stringify({c,d})):localStorage.removeItem('stand')}catch{}}};
@@ -1254,6 +1254,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[92,'28.12.2026','„In der Werkstatt bearbeiten“ öffnet die Stammdaten-Werkstatt unter ihrer neuen Adresse, ohne die Google-Leiste oben. Dort meldest du dich einmal mit deinem Google-Konto an.','w'],
 [91,'27.12.2026','Nutzung: Oben steht jetzt ein kurzer Text statt zwei, ohne die zweite Personenzahl.','b'],
 [90,'27.12.2026','Stammtafeln: Als Begründer von Erxleben II steht jetzt Albrecht XIV., wie es zur Familienwebsite passt.','w'],
 [89,'27.12.2026','Stammtafeln: Texte zu Schochwitz, Eichenbarleben und Rodehlen nach dem Abgleich mit der Familienwebsite angepasst.','w'],
