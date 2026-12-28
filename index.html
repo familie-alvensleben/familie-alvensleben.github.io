@@ -784,8 +784,8 @@ const ohneZahl=p=>/alvensleben/i.test(p.nn)&&DOPPEL.some(e=>e.endsWith('+')&&(p.
 const gezaehlt=(vn,weitere,nn)=>{if(!weitere||/\d/.test(weitere))return vn;const a=vn+' '+weitere;if(!/alvensleben/i.test(nn))return a;
  const n=a.toLowerCase().replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/\bcarl\b/g,'karl');
  for(const e of DOPPEL){const d=e.replace(/[*+]$/,'');if(n===d)return a;if(d!==e&&n.startsWith(d+' '))return a.split(/\s+/).slice(0,d.split(' ').length).join(' ')}return vn};
-/* „Der 17. Joachim in der Familie“: nur wo in den Stammdaten eine Zählung steht. Die Schreibweise trennt keine Reihe (Konstantin und Constantin, Karl und Carl). */
-const namensreihe=p=>gezaehlt(p.vn,p.weitere,p.nn).toLowerCase().replace(/-/g,' ').replace(/ph/g,'f').replace(/th/g,'t').replace(/c(?=[aoulr])/g,'k').replace(/\bgeorge\b/g,'georg');
+/* „Der 17. Joachim in der Familie“: nur wo in den Stammdaten eine Zählung steht. Die Schreibweise trennt keine Reihe (Konstantin und Constantin, Busse und Busso, Ludolph und Ludolf). */
+const namensreihe=p=>gezaehlt(p.vn,p.weitere,p.nn).toLowerCase().replace(/-/g,' ').replace(/ph/g,'f').replace(/th/g,'t').replace(/c(?=[aoulr])/g,'k').replace(/\bgeorge\b/g,'georg').replace(/\bbusse\b/g,'busso').replace(/\bkurd\b/g,'kurt').replace(/\bvigke\b/g,'vicke');
 const nummer=p=>p.s==='m'&&/alvensleben/i.test(p.nn)&&/^\d+$/.test(p.zaehl)?+p.zaehl:0;
 const wievielter=p=>`${nummer(p)===1?'Der erste':`Der ${nummer(p)}.`} ${gezaehlt(p.vn,p.weitere,p.nn)}`;
 const fruehere=p=>{const k=namensreihe(p),n=nummer(p);return alle.filter(x=>nummer(x)&&nummer(x)<n&&namensreihe(x)===k).sort((a,b)=>nummer(a)-nummer(b)||a.n-b.n)};
