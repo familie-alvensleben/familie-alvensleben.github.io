@@ -832,7 +832,7 @@ const vorab=()=>{if(!code)return;if(vorstand)zhole();if(darfListen)lhole(false);
 
 const $=i=>document.getElementById(i);
 const name=p=>p.vollk,d=t=>{const m=/^(\d{1,2})\.(\d{1,2})\.(\d{3,4})$/.exec(t);return m?new Date(m[3],m[2]-1,m[1]):null},jahr=t=>(/(\d{3,4})$/.exec(t)||[])[1]||'';
-const heute=new Date(new Date().setHours(0,0,0,0));
+let heute=new Date(new Date().setHours(0,0,0,0));   // rückt weiter, wenn das Portal über Mitternacht offen bleibt (neuerTag)
 const naechster=p=>{const g=d(p.geb),n=new Date(heute.getFullYear(),g.getMonth(),g.getDate());if(n<heute)n.setFullYear(n.getFullYear()+1);return n};
 const alter=p=>{if(!d(p.geb))return null;const n=naechster(p);return n.getFullYear()-d(p.geb).getFullYear()-(+n===+heute?0:1)};
 const nurName=p=>p.art===2;
@@ -1265,6 +1265,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[98,'28.12.2026','Lässt du das Portal über Nacht offen, stimmen Geburtstage und Alter jetzt auch am nächsten Tag, ohne dass du neu laden musst.'],
 [97,'28.12.2026','Bei Verstorbenen mit Doppelnamen wie „Gebhard Ludolf“ steht jetzt der ganze Vorname da. Bisher sah es aus, als fehle ihre Zahl.'],
 [96,'28.12.2026','Zahlen zur Familie: Das Portal hält jetzt zu jedem Jahresende fest, wie viele Mitglieder es gibt.','v'],
 [95,'28.12.2026','Neu auf der Startseite: „Familie in Zahlen“. Dort siehst du die häufigsten Vornamen, die Geburten in jedem Jahrzehnt seit 1800 und wie groß die Familie früher war.'],
@@ -1703,7 +1704,16 @@ document.addEventListener('input',e=>{if(e.target.id==='fbtext')fbtext=e.target.
  const dz=e.target.closest?.('.datum');if(dz&&e.target.value.length>=e.target.maxLength&&e.data)e.target.closest('label').nextElementSibling?.querySelector('input').focus();if(e.target.id==='allesuche'){aq=e.target.value;azahl=50;$('alleliste').innerHTML=alist()}if(e.target.id==='suche'){q=e.target.value;$('erg').innerHTML=mlist()}if(e.target.id==='vsuche'){vq=e.target.value;$('verg').innerHTML=vq.trim()?vlist():verg()}if(e.target.id==='bsuche'){baumq=e.target.value;$('berg').innerHTML=blist()}});
 const FEHLER={sperre:'Im Moment sind keine neuen Anmeldungen möglich. Bitte versuche es in einer halben Stunde noch einmal.',code:'Dieser Code stimmt nicht. Bitte prüfe ihn noch einmal.',netz:'Keine Verbindung. Bitte versuche es gleich noch einmal.'};
 const raus=()=>{IDB.leer();BILD=null;bildFrisch=false;for(const k in BILDDAT)delete BILDDAT[k];try{localStorage.removeItem('bilderliste')}catch{}nuSenden();NU.id='';besitzer=false;merk.set('');lager.set();code='';P={};alle=[];mitglieder=[];stapel=['start'];pos={};q='';MEHR=null;PAARX=null;mehrStand='';mehrZeit=0;darfAlles=darfListen=false;LD=LI=ZD=ZL=null;FZL='';fzzeit='alle';fzjz=0;zstand='';zjahr=0;LV=[];LH=[];lstand='';aq='';fbtext=''};
-const anmelden=async c=>{const alt=lager.get(c);if(alt){code=c;fuellen(alt);zeig();$('fuss').textContent+=' Wird aktualisiert …';let x;try{x=await ruf('laden',c)}catch{x={fehler:'netz'}}if(code!==c)return;if(x?.personen){lager.set(c,x);const pp=paar,oo=ort;fuellen(x);ort=oo.filter(o=>o in ORT);if(P[pp[0]]&&P[pp[1]])paar=pp;const h=location.hash.slice(1)||'start';if(h==='mitglieder')$('erg').innerHTML=mlist();else if(h==='alle'&&$('alleliste')&&darfAlles)$('alleliste').innerHTML=alist();else if(/^(start|geburtstage|person)/.test(h)){pos[h]=scrollY;zeig(true)}}else if(x?.fehler==='code'){raus();zeig();$('fehler').textContent='Bitte melde dich neu an.'}else $('fuss').textContent='Keine Verbindung. Du siehst den letzten Stand.';return}
+/* Frisch geladene Daten einsetzen, ohne die offene Seite zu stören. Formulare, Stammbaum und Karte bleiben stehen und zeigen sie beim nächsten Öffnen. */
+const neuzeichnen=()=>{const h=location.hash.slice(1)||'start';if(h==='mitglieder')$('erg').innerHTML=mlist();else if(h==='alle'&&$('alleliste')&&darfAlles)$('alleliste').innerHTML=alist();else if(/^(start|geburtstage|person)/.test(h)){pos[h]=scrollY;zeig(true)}};
+const uebernehmen=(c,x)=>{if(x?.personen){lager.set(c,x);const pp=paar,oo=ort;fuellen(x);ort=oo.filter(o=>o in ORT);if(P[pp[0]]&&P[pp[1]])paar=pp;neuzeichnen()}else if(x?.fehler==='code'){raus();zeig();$('fehler').textContent='Bitte melde dich neu an.'}else $('fuss').textContent='Keine Verbindung. Du siehst den letzten Stand.'};
+/* Bleibt das Portal am Handy tagelang offen, gilt beim Zurückkommen der neue Tag (Alter, Geburtstage, Jahreszahlen), und die Daten werden frisch geholt (Joachim, 28.12.2026).
+   Ohne Verbindung stimmt wenigstens der Tag. Solange ein Formular offen ist, wird gewartet, damit keine Eingabe verloren geht. */
+const neuerTag=async()=>{const t=new Date().setHours(0,0,0,0);if(t===+heute||!code||!alle.length||document.visibilityState!=='visible'||$('meldung')||$('fbform'))return;
+ heute=new Date(t);zjahr=fzjz=zzeit=nuzeit=0;neuzeichnen();if(/^(zahlen|familienzahlen)$/.test(location.hash.slice(1))){pos[location.hash.slice(1)]=scrollY;zeig(true)}
+ const c=code;let x;try{x=await ruf('laden',c)}catch{x={fehler:'netz'}}if(code!==c)return;uebernehmen(c,x);if(x?.personen&&LD)lhole(LD.alle,true)};
+document.addEventListener('visibilitychange',neuerTag);addEventListener('pageshow',neuerTag);setInterval(neuerTag,6e4);
+const anmelden=async c=>{const alt=lager.get(c);if(alt){code=c;fuellen(alt);zeig();$('fuss').textContent+=' Wird aktualisiert …';let x;try{x=await ruf('laden',c)}catch{x={fehler:'netz'}}if(code!==c)return;uebernehmen(c,x);return}
  wartet=true;zeig();let x;try{x=await ruf('laden',c)}catch{x={fehler:'netz'}}wartet=false;if(x?.personen){code=c;merk.set(c);lager.set(c,x);fuellen(x);offen=null;z=0;zeig()}else{const f=FEHLER[x?.fehler]?x.fehler:'netz';if(f==='code')merk.set('');zeig();$('code').value=c;$('fehler').textContent=FEHLER[f]}};
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='meldung')return pruefen(e.target);if(e.target.id==='fbform')return fbsenden();if(e.target.id==='form'){const c=$('code').value.trim();c?anmelden(c):$('fehler').textContent='Bitte den Code eingeben.'}
  if(e.target.id==='vergessen'){const m=$('mail').value.trim();if(!m)return $('mailok').textContent='Bitte die E-Mail-Adresse eingeben.';$('mailok').textContent='Einen Moment …';ruf('codeSenden',m).then(x=>$('mailok').textContent=x?.voll?'Im Moment fragen sehr viele an. Bitte versuche es morgen noch einmal.':x?.ok?'Schau jetzt in dein Postfach und tippe in der Mail auf den Link. Kommt nichts? Sieh im Spam-Ordner nach und prüfe, ob es die Adresse aus dem Familienverteiler ist.':FEHLER.netz,()=>$('mailok').textContent=FEHLER.netz)}});
