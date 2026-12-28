@@ -782,6 +782,9 @@ const roem=n=>{n=+n;if(!(n>0&&n<400&&n%1===0))return'';let s='';for(const[w,z]of
 // Gleiche Liste wie ZAEHL_DOPPEL in der Stammdaten-Werkstatt (lib/kern.js). „*“: danach dürfen weitere Vornamen stehen, die nicht zählen. „+“: ebenso, und der Doppelname steht auch ohne Zahl da. Andere Familien: alle Vornamen.
 const DOPPEL=['gebhard johann','gebhard august','joachim werner','valentin joachim','johann friedrich','johann friedrich karl','johann august*','johann karl','karl august','friedrich august','friedrich wilhelm','friedrich johann','friedrich ferdinand kuno','busso dietrich','georg dietrich','georg hermann','ludolf georg','ludolf hermann','levin ludolf','werner alvo','wilmann wilhelm hermann','reimar constantin+','hugo vivigens+'];
 const ohneZahl=p=>/alvensleben/i.test(p.nn)&&DOPPEL.some(e=>e.endsWith('+')&&(p.vn+' '+p.weitere+' ').toLowerCase().startsWith(e.slice(0,-1)+' '));
+/* Verstorbene ohne Zahl, deren Vorname in der Familie gezählt wird, stehen wie bei Wohlbrück mit allen Vornamen da („Gebhard Ludolf“). Sonst sähe es aus, als fehlte nur die Zahl. */
+let REIHEN=new Set;const wort1=t=>vnkey(t.split(/[\s-]+/)[0]);
+const alleVornamen=p=>p.tot&&!p.zahl&&p.s==='m'&&istAlv(p.nn)&&!!p.weitere&&!/\d/.test(p.weitere)&&REIHEN.has(wort1(p.vn))&&wort1(p.weitere)!==wort1(p.vn);
 const gezaehlt=(vn,weitere,nn)=>{if(!weitere||/\d/.test(weitere))return vn;const a=vn+' '+weitere;if(!/alvensleben/i.test(nn))return a;
  const n=a.toLowerCase().replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/\bcarl\b/g,'karl');
  for(const e of DOPPEL){const d=e.replace(/[*+]$/,'');if(n===d)return a;if(d!==e&&n.startsWith(d+' '))return a.split(/\s+/).slice(0,d.split(' ').length).join(' ')}return vn};
@@ -809,8 +812,8 @@ const paarArt=(a,b)=>((PAARE[a.id]||[]).find(x=>x[0]===b.id)||(PAARX?.[a.id]||[]
 const partner=(p,m=PAARE)=>{const l=(m[p.id]||[]).map(x=>P[x[0]]),i=l.findIndex(x=>x.id===p.pa);if(i>=0)l.push(...l.splice(i,1));return l};   // der heutige zuletzt
 const einzeln=p=>(p.adopt==='Vater'||p.adopt==='Mutter')&&!!P[p.v]&&!!P[p.m];
 const fuellen=D=>{
- P={};KIND={};alle=D.personen.map((z,n)=>{const p=felder(z);p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
-  const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.zahl=p.tot&&p.zaehl&&(roem(p.zaehl)||(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'))||'';p.rufv=p.zahl||ohneZahl(p)?gezaehlt(p.vn,p.weitere,p.nn):p.vn;
+ P={};KIND={};const roh=D.personen.map(felder);REIHEN=new Set(roh.filter(p=>nummer(p)).map(p=>wort1(p.vn)));alle=roh.map((p,n)=>{p.n=n;p.x=MEHR?.[p.id];p.tot=p.art===0;p.mit=p.art===1;
+  const bei=/^(der|die|das) /i.test(p.genannt);p.vn=p.vn||'Unbekannt';p.kose=p.genannt&&!bei&&!p.vn.includes('(')?'('+p.genannt+')':'';p.zahl=p.tot&&p.zaehl&&(roem(p.zaehl)||(/\.$/.test(p.zaehl)?p.zaehl:p.zaehl+'.'))||'';p.rufv=alleVornamen(p)&&!ohneZahl(p)?p.vn+' '+p.weitere:p.zahl||ohneZahl(p)?gezaehlt(p.vn,p.weitere,p.nn):p.vn;
   p.voll=[p.rufv,p.kose,p.zahl,bei&&p.genannt,p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');p.nach=[p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;');   // d'Overschie ohne Lücke
   p.nachk=p.kurz&1?kurzVon(p.nach):p.nach;p.vollk=p.kurz&1?p.voll.slice(0,p.voll.length-p.nach.length)+p.nachk:p.voll;p.gebk=gebName(p);
   
@@ -1262,6 +1265,7 @@ const zeigPartner=()=>{const n=$('neupartner');if(n)n.hidden=!!P[WER.partner]};
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[97,'28.12.2026','Bei Verstorbenen mit Doppelnamen wie „Gebhard Ludolf“ steht jetzt der ganze Vorname da. Bisher sah es aus, als fehle ihre Zahl.'],
 [96,'28.12.2026','Zahlen zur Familie: Das Portal hält jetzt zu jedem Jahresende fest, wie viele Mitglieder es gibt.','v'],
 [95,'28.12.2026','Neu auf der Startseite: „Familie in Zahlen“. Dort siehst du die häufigsten Vornamen, die Geburten in jedem Jahrzehnt seit 1800 und wie groß die Familie früher war.'],
 [95,'28.12.2026','Zahlen zur Familie: Neu sind Geburten und Todesfälle der letzten 10 Jahre und wer bald 18 wird.','v'],
@@ -1417,7 +1421,7 @@ verwaltung:()=>{if(!hatVerwaltung())return S.start();const k=(zu,ic,t,e,id)=>`<b
 nutzung:()=>{if(!besitzer)return S.start();if(nustand!=='laedt')nustand='';nuhole();return`${H('Nutzung des Portals')}<p>Das siehst nur du.</p><div id="nuseite">${nuseite()}</div>`},
 zahlen:()=>{if(!vorstand)return S.start();if(zstand!=='laedt')zstand='';zhole();return`${H('Zahlen')}<div id="zseite">${zseite()}</div>`},
 familienzahlen:()=>`${H('Familie in Zahlen')}<div id="fzseite">${fzseite()}</div>`,
-familienzahl:()=>{if(!FZL)return S.familienzahlen();const[t,l]=fzgruppe(FZL);return`${H(t)}<p>${l.length===1?'1 Person':l.length+' Personen'}</p>${liste(l.map(p=>zeile(p,[jahre(p),stammVon(p)&&'Stamm '+stammVon(p)].filter(Boolean).join(', '))))}`},
+familienzahl:()=>{if(!FZL)return S.familienzahlen();const[t,l]=fzgruppe(FZL);return`${H(t)}<p>${l.length===1?'1 Person':l.length+' Personen'}${/^name\|m/.test(FZL)&&l.some(nummer)&&l.some(p=>p.tot&&!nummer(p))?'. Wer jung gestorben ist, hat meist keine Zahl. Auch einige Männer aus früher Zeit und Männer mit Doppelnamen zählen die Familienbücher nicht mit.':''}</p>${liste(l.map(p=>zeile(p,[!p.tot&&nummer(p)&&wievielter(p),jahre(p),stammVon(p)&&'Stamm '+stammVon(p)].filter(Boolean).join(', '))))}`},
 zahl:()=>{if(!vorstand)return S.start();if(!ZL||!ZD)return S.zahlen();const[t,l]=zgruppe(ZL);return`${H(t)}<p>${l.length===1?'1 Person':l.length+' Personen'}</p>${liste(l.map(p=>zeile(p,p.tot?[jahre(p),zst(p)].filter(Boolean).join(', '):[zalter(p)!==null&&(alter(p)===null?'geboren '+jahr(p.geb):alter(p)+(alter(p)===1?' Jahr':' Jahre')),!ZL.includes('|')||/^(alter|zehn|wird)/.test(ZL)?p.stamm:'',p.ort].filter(Boolean).join(', '))))}`},
 /* Adoption: bei Lebenden schickt der Server die Angabe nur der Datenpflege */
 person:id=>{const p=P[id]||P[ICH],f=[],a=p.x||p,zeigt=!nurName(p)||p.x;holeMehr();if(vorstand&&p.mit&&!ZD)setTimeout(zhole);
