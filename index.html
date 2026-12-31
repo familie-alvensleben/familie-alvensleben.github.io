@@ -34,7 +34,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .liste{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.liste li{border-bottom:1px solid var(--line)}
 .liste button{width:100%;text-align:left;background:none;border:0;padding:13px 4px;min-height:64px;cursor:pointer;display:flex;align-items:center;gap:12px}
 .liste button>span{flex:1}.liste b{display:block}.liste small{font-size:.9rem;color:var(--soft)}.liste button::after{content:"";width:11px;height:11px;border:solid var(--link);border-width:3px 3px 0 0;transform:rotate(45deg);margin-right:6px;flex:none}
-.liste button:hover,.kacheln button:hover{background:var(--land)}
+/* nur mit Maus: am Handy bliebe die Farbe nach einer Berührung an der Zeile hängen */@media(hover:hover) and (pointer:fine){.liste button:hover,.kacheln button:hover{background:var(--land)}}
 label{font-weight:700;display:block;margin-bottom:6px}
 input{width:100%;min-height:58px;border:2px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--bg);margin-bottom:1rem}
 .knopf{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:62px;border:2px solid var(--main);border-radius:12px;background:var(--main);color:#fff;font-weight:700;text-decoration:none;padding:8px 14px;margin-bottom:12px;cursor:pointer;text-align:center;overflow-wrap:anywhere}
@@ -1447,6 +1447,7 @@ const zeigPartner=()=>{const n=$('neupartner'),w=$('wohntfeld');if(n)n.hidden=!!
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[109,'31.12.2026','Am Handy bleibt nach dem Antippen oder Scrollen keine Zeile mehr farbig markiert.'],
 [108,'31.12.2026','Unter „Daten ändern“ stehen jetzt alle Länder der Welt zur Auswahl.'],
 [107,'30.12.2026','Wenn du ein Kind oder einen neuen Partner meldest, kannst du die Adresse gleich mitschicken. Deine eigene ist schon vorgeschlagen, du kannst auch eine andere eintragen.'],
 [106,'29.12.2026','Unter „Hilfe und Feedback“ kannst du jetzt bis zu drei Bilder mitschicken.'],
