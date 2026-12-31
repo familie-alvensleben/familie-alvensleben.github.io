@@ -1162,7 +1162,7 @@ const favkasten=()=>{const l=favs().map(i=>P[i]).sort((a,b)=>a.vn.localeCompare(
 /* Kontakt fürs Telefonbuch (vCard 3.0, das verstehen iPhone, Android und Outlook). Ohne Geburtstag und Bild, denn Telefonbücher werden oft mit fremden Diensten abgeglichen. */
 const kontaktDa=p=>{const a=p.x||p;return!p.tot&&p.id!==ICH&&(!nurName(p)||!!p.x)&&!!(a.mobil&&waehl(a.mobil)||a.tel&&waehl(a.tel)||a.mail||a.ort)};
 const vcf=p=>{const a=p.x||p,t=x=>klartext(x).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n'),nn=t([p.prae,p.nn].filter(Boolean).join(' ').replace(/&#39; /g,'&#39;')),z=['BEGIN:VCARD','VERSION:3.0',`N:${nn};${t(p.vn)};;;`,`FN:${t(p.vn)} ${nn}`];
- for(const[k,n]of[['CELL',a.mobil],['HOME',a.tel]])if(n&&waehl(klartext(n)))z.push(`TEL;TYPE=${k},VOICE:${waehl(klartext(n))}`);if(a.mail)z.push('EMAIL;TYPE=INTERNET:'+t(a.mail));if(a.str||a.ort)z.push(`ADR;TYPE=HOME:;;${t(a.str)};${t(a.ort)};;${t(a.plz)};${t(a.land)}`);return[...z,'END:VCARD',''].join('\r\n')};
+ for(const[k,n]of[['CELL',a.mobil],['HOME',a.tel]])if(n&&waehl(klartext(n)))z.push(`TEL;TYPE=${k},VOICE:${waehl(klartext(n))}`);if(a.mail)z.push('EMAIL;TYPE=INTERNET:'+t(a.mail));if(a.str||a.ort)z.push(`ADR;TYPE=HOME:;;${t(a.str)};${t(a.ort)};;${t(inl(klartext(a.land))&&/^\d{4}$/.test(a.plz)?'0'+a.plz:a.plz)};${t(a.land)}`);return[...z,'END:VCARD',''].join('\r\n')};
 document.addEventListener('click',e=>{const t=e.target.closest?.('#pruefspaeter,#pruefja,[data-fav],[data-vcf],[data-bwas]');if(!t)return;
  if(t.id==='pruefspaeter'){fach.set('spaeter',Date.now());$('pruefk')?.remove()}
  else if(t.id==='pruefja')bestaetigen(t);
@@ -1483,6 +1483,7 @@ const zeigPartner=()=>{const n=$('neupartner'),w=$('wohntfeld');if(n)n.hidden=!!
 /* Neueste zuerst. Vierter Wert, für wen der Eintrag ist: ohne = alle, 'v' Vorstand, 'l' Haken „Listen“, 'a' Haken „Alles sehen“, 'b' Besitzer, 'w' Datenpflege, '-' niemand
    (nur Versionsnummer). Eine Version darf mehrere Zeilen haben. Für alle nur, was jedes Mitglied selbst bemerkt. */
 const VERSIONEN=[
+[111,'31.12.2026','„Kontakt speichern“ ergänzt bei Postleitzahlen die führende Null.','-'],
 [110,'31.12.2026','Bei der Anmeldung kannst du wählen, ob du auf diesem Gerät angemeldet bleibst. Auf einem fremden Gerät werden die Familiendaten nicht gespeichert.'],
 [110,'31.12.2026','Einmal im Jahr fragt die Startseite, ob Anschrift, Telefon und E-Mail noch stimmen. Ein Tipp auf „Alles stimmt“ genügt.'],
 [110,'31.12.2026','Auf der Personenkarte gibt es „Kontakt speichern“ für dein Telefonbuch und Favoriten. Die Favoriten stehen oben auf der Seite „Mitglieder“.'],
